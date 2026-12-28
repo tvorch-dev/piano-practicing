@@ -1,0 +1,2263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#2340e0">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Piano coach</title>
+<meta name="claude:search" content="A piano learning web app for adult beginners, with a guided hand routine for practising away from the keyboard and a 12-week plan of 30-minute daily sessions. It has a playable on-screen keyboard, a chord finder, hand exercises with fingering, theory lessons, a note-reading game, a metronome and a song library with play-along. It can listen to a real keyboard through the microphone and move on when the right note is played. Bright blue, yellow and coral colours with large piano keys, like a practice coach app.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Inter:wght@400;500;600&family=Noto+Music&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c1230);--ink:light-dark(#101326,#eef0ff);--mute:light-dark(#555c7e,#aab1d8);--blue:light-dark(#2340e0,#3d5bff);--blue-ink:#ffffff;--sun:#ffc53a;--sun-ink:#3b2a00;--coral:#ff5b47;--soft:light-dark(#eef1ff,#161d45);--card:light-dark(#ffffff,#121a40);--line:light-dark(#dfe3f5,#2a3470);--ok:light-dark(#0f8a5f,#3fd69c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Sora,Inter,sans-serif;line-height:1.1;margin:0}
+h2{font-size:clamp(26px,4vw,36px);font-weight:800}
+h3{font-size:19px;font-weight:700}
+button,select,input{font:inherit;color:inherit}
+button{min-height:44px;padding:0 16px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);cursor:pointer;font-weight:600}
+button:hover{border-color:var(--blue)}
+button.pri{background:var(--blue);color:var(--blue-ink);border-color:var(--blue)}
+button.sun{background:var(--sun);color:var(--sun-ink);border-color:var(--sun)}
+button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+select{min-height:44px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);padding:0 12px;font-size:16px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 clamp(16px,3vw,32px)}
+.scroll{overflow-x:auto}pre{overflow-x:auto}
+.muted{color:var(--mute)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.card{background:var(--card);border:1.5px solid var(--line);border-radius:18px;padding:18px}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr))}
+.tag{display:inline-block;font-size:13px;font-weight:600;padding:3px 10px;border-radius:99px;background:var(--soft);color:var(--ink)}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--blue);color:#fff}
+header .top{display:flex;flex-wrap:wrap;gap:16px;align-items:end;justify-content:space-between;padding-block:28px 18px}
+header h1{font-size:clamp(34px,6vw,52px);font-weight:800;letter-spacing:-.02em}
+header p{margin:6px 0 0;opacity:.92}
+.stats{display:flex;gap:10px;flex-wrap:wrap}
+.stat{background:rgba(255,255,255,.14);border-radius:14px;padding:8px 14px;min-width:92px}
+.stat b{display:block;font:800 24px/1.1 Sora,sans-serif}
+.stat span{font-size:13px;opacity:.9}
+nav{display:flex;gap:6px;overflow-x:auto;padding-bottom:14px;scrollbar-width:none}
+nav a{flex:none;color:#fff;text-decoration:none;font-weight:600;padding:10px 16px;border-radius:99px;min-height:44px;display:flex;align-items:center;gap:6px}
+nav a[aria-current=page]{background:var(--sun);color:var(--sun-ink)}
+nav a:not([aria-current=page]):hover{background:rgba(255,255,255,.16)}
+.micbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding-bottom:16px;font-size:14px}
+.micbar button{background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.35);min-height:40px}
+.micbar button[aria-pressed=true]{background:var(--coral);border-color:var(--coral)}
+.heard{font:700 15px Sora,sans-serif;background:rgba(255,255,255,.14);padding:6px 12px;border-radius:99px}
+.navbar{background:var(--blue);position:sticky;top:0;z-index:20}
+@media(max-width:700px){
+header .top{padding-block:18px 12px;gap:12px}
+header h1{font-size:30px}
+header p{font-size:14px;margin-top:2px}
+.stats{width:100%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.stat{min-width:0;padding:6px 8px;border-radius:10px}
+.stat b{font-size:19px}
+.stat span{font-size:11px;line-height:1.2;display:block}
+nav{padding-bottom:8px;padding-top:6px;margin-inline:-16px;padding-inline:16px}
+nav a{padding:8px 13px;font-size:15px}
+.micbar{padding-bottom:12px}
+#micInfo{display:none}
+}
+</style>
+<header>
+  <div class="wrap">
+    <div class="top">
+      <div>
+        <h1>Piano coach</h1>
+        <p>30 minutes a day · 12 weeks · built for your Yamaha PSR-410</p>
+      </div>
+      <div class="stats" aria-live="polite">
+        <div class="stat"><b id="sWeek">1</b><span>week of 12</span></div>
+        <div class="stat"><b id="sDays">0</b><span>days done</span></div>
+        <div class="stat"><b id="sStreak">0</b><span>day streak</span></div>
+        <div class="stat"><b id="sMin">0</b><span>minutes</span></div>
+      </div>
+    </div>
+    <div class="micbar">
+      <button id="micBtn" aria-pressed="false">Listen to my keyboard</button>
+      <span id="micInfo">Turn on the microphone and the app hears the notes you play on your synth.</span>
+      <span class="heard hide" id="heard">…</span>
+    </div>
+  </div>
+</header>
+  <div class="navbar"><div class="wrap">
+    <nav id="nav" aria-label="Sections">
+      <a href="#today">Today</a>
+      <a href="#plan">12-week plan</a>
+      <a href="#songs">Songs</a>
+      <a href="#hands">Hands</a>
+      <a href="#chords">Chords</a>
+      <a href="#theory">Theory</a>
+      <a href="#keyboard">Keyboard</a>
+      <a href="#guide">Guide</a>
+    </nav>
+  </div></div>
+
+
+<style>
+.kb{position:relative;display:flex;user-select:none;-webkit-user-select:none;touch-action:manipulation;padding:6px 0 4px}
+.kbbox{background:#14182e;border-radius:18px;padding:14px 12px 10px;overflow-x:auto}
+.wk{position:relative;flex:none;width:var(--kw,46px);height:var(--kh,190px);background:#fbfbf7;border:1px solid #c9cbd6;border-radius:0 0 9px 9px;margin-right:2px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding-bottom:8px;cursor:pointer;color:#30344c;font-size:13px;font-weight:600}
+.bk{position:absolute;top:0;right:calc(var(--kw,46px) * -0.32 - 1px);width:calc(var(--kw,46px) * .62);height:60%;background:#171a24;border-radius:0 0 7px 7px;z-index:2;cursor:pointer;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding-bottom:6px;color:#fff;font-size:11px}
+.wk.c::after{content:"";position:absolute;top:8px;width:8px;height:8px;border-radius:50%;background:#c9cbd6}
+.wk.mid::after{background:var(--coral)}
+.wk.on{background:var(--sun)}.bk.on{background:#e0a200}
+.wk.on2{background:#9fb0ff}.bk.on2{background:#4d66ff}
+.wk.hit{background:var(--coral)!important;color:#fff}.bk.hit{background:var(--coral)!important}
+.wk.next{box-shadow:inset 0 -6px 0 var(--coral)}.bk.next{box-shadow:inset 0 -6px 0 var(--coral)}
+.fg{font:800 15px Sora,sans-serif;width:26px;height:26px;border-radius:50%;background:var(--blue);color:#fff;display:flex;align-items:center;justify-content:center;margin-bottom:6px}
+.bk .fg{width:22px;height:22px;font-size:13px}
+.kb.nolabel .lbl{visibility:hidden}
+@media(max-width:700px){.kb{--kw:38px!important;--kh:150px}.kbbox{padding:10px 8px 6px;border-radius:14px}.fg{width:22px;height:22px;font-size:13px}.wk{font-size:12px;padding-bottom:6px}}
+</style>
+
+<main class="wrap" style="padding-block:28px 60px">
+
+<style>
+.hero{display:grid;gap:22px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){.hero{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}}
+.blocks{display:grid;gap:12px}
+.blk{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:14px;align-items:center;border-radius:16px;padding:14px;background:var(--soft)}
+.blk .min{font:800 22px/1 Sora,sans-serif;text-align:center}
+.blk .min small{display:block;font:500 12px Inter,sans-serif;color:var(--mute)}
+.blk b{display:block}
+.blk .tm{font:700 18px Sora,sans-serif;font-variant-numeric:tabular-nums}
+.blk.done{background:light-dark(#e3f7ee,#103a2e)}
+.bar{height:10px;border-radius:99px;background:var(--soft);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--sun)}
+.blk>.row{flex-wrap:nowrap}
+@media(max-width:600px){.blk{grid-template-columns:52px minmax(0,1fr)}.blk>.row{grid-column:1/-1;justify-content:start!important}.stat{flex:1 1 70px;min-width:0;padding:8px 10px}.stat b{font-size:20px}}
+.daytip{border-left:6px solid var(--coral);padding:10px 14px;background:var(--soft);border-radius:0;margin:14px 0}
+</style>
+<section id="v-today" class="view">
+  <div class="hero">
+    <div>
+      <span class="tag" id="tWeekTag">Week 1 · Day 1</span>
+      <h2 style="margin:12px 0 8px" id="tTitle">Find your way around the keys</h2>
+      <p class="muted" style="margin:0 0 6px" id="tGoal"></p>
+      <div class="daytip" id="tTip"></div>
+      <div class="blocks" id="tBlocks"></div>
+      <div class="row" style="margin-top:16px">
+        <button class="pri" id="tDone">Mark today as done</button>
+        <button id="tSkip">Pick another day</button>
+        <span id="tMsg" class="muted" aria-live="polite"></span>
+      </div>
+      <p style="margin:14px 0 0;font-size:15px">Away from the synth today? <a href="#hands" id="tAway" style="color:var(--blue);font-weight:600">Do the 7-minute hand routine</a></p>
+    </div>
+    <div>
+      <div class="card" style="padding:14px">
+        <div class="row" style="justify-content:space-between;margin-bottom:8px">
+          <h3 id="tKbTitle">Warm-up</h3>
+          <div class="row">
+            <button class="sun" id="tPlay">Play it</button>
+            <button id="tFollow">Follow me</button>
+          </div>
+        </div>
+        <div class="kbbox"><div id="tKb"></div></div>
+        <p class="muted" style="font-size:14px;margin:10px 0 0" id="tKbInfo">Yellow keys light up in order. Numbers show which finger to use.</p>
+      </div>
+      <div class="card" style="margin-top:16px">
+        <div class="row" style="justify-content:space-between"><h3>Your 12 weeks</h3><span class="muted" id="tPct">0%</span></div>
+        <div class="bar" style="margin-top:10px"><i id="tBar" style="width:0"></i></div>
+        <div id="tWeeks" style="display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px;margin-top:12px"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+.wkcard h3{margin:8px 0 6px}
+.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:12px}
+.days button{padding:0;min-height:40px;font:700 14px Sora,sans-serif;border-radius:10px}
+.days button.d{background:var(--ok);color:#fff;border-color:var(--ok)}
+.days button.cur{border-color:var(--coral);border-width:2.5px}
+.wkcard ul{margin:8px 0 0;padding-left:18px;font-size:15px}
+</style>
+<section id="v-plan" class="view hide">
+  <h2>12-week plan</h2>
+  <p class="muted" style="max-width:70ch">Six practice days a week plus one review day. Each session is 30 minutes. Tap a day to open it on the Today page.</p>
+  <div class="grid" id="planGrid" style="margin-top:20px"></div>
+</section>
+
+<style>
+.lib{display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){.lib{grid-template-columns:300px minmax(0,1fr)}}
+.list{display:grid;gap:8px;align-content:start}
+.list button{text-align:left;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 14px;min-height:54px}
+.list button[aria-pressed=true]{background:var(--blue);color:#fff;border-color:var(--blue)}
+.list small{font-weight:500;opacity:.8}
+@media(max-width:899px){.list{display:flex;overflow-x:auto;scroll-snap-type:x proximity;gap:8px;padding-bottom:6px;margin-inline:-16px;padding-inline:16px;scrollbar-width:none}.list button{flex:none;scroll-snap-align:start;max-width:230px;min-height:58px;flex-direction:column;align-items:flex-start;justify-content:center;gap:0;line-height:1.25}}
+@media(max-width:700px){.card{padding:14px;border-radius:16px}.ctrl{gap:8px}.ctrl input[type=range]{flex:1 1 140px}.lib{gap:12px}main.wrap{padding-top:20px}}
+.ctrl{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:14px 0}
+.ctrl label{font-size:14px;color:var(--mute)}
+input[type=range]{accent-color:var(--blue);width:160px;height:44px}
+.seq{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.seq span{font:600 14px Sora,sans-serif;padding:5px 9px;border-radius:8px;background:var(--soft)}
+.seq span.now{background:var(--sun);color:var(--sun-ink)}
+.seq span.ok{background:light-dark(#d5f3e6,#124233)}
+.seq span.sep{background:transparent;padding:5px 2px;color:var(--mute)}
+</style>
+<section id="v-songs" class="view hide">
+  <h2>Songs</h2>
+  <p class="muted">Classic tunes, all in easy keys. Press Play to hear and watch, or Follow me to play it yourself one note at a time.</p>
+  <div class="lib" style="margin-top:18px">
+    <div class="list" id="songList"></div>
+    <div class="card" id="songCard"></div>
+  </div>
+</section>
+
+<style>
+.rt-head{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 16px;align-items:start}.rt-head>div:first-child{flex:1 1 220px}
+.rt-time{font:800 clamp(40px,8vw,60px)/1 Sora,sans-serif;color:var(--coral);font-variant-numeric:tabular-nums}
+.away .ex{border-left:0;position:relative}
+.away .ex .n{font:800 15px Sora,sans-serif;width:32px;height:32px;border-radius:50%;background:var(--sun);color:var(--sun-ink);display:flex;align-items:center;justify-content:center;margin-bottom:10px}
+.away .ex.cur{border-color:var(--coral);border-width:2.5px}
+.away .ex p{margin:6px 0 0;font-size:15px}
+</style>
+<section id="v-hands" class="view hide">
+  <h2>Hand practice</h2>
+  <p class="muted">Finger exercises and scales. Blue circles are finger numbers: 1 thumb, 2 index, 3 middle, 4 ring, 5 pinky.</p>
+  <div class="lib" style="margin-top:18px">
+    <div class="list" id="exList"></div>
+    <div class="card" id="exCard"></div>
+  </div>
+  <div class="away" style="margin-top:30px">
+    <span class="tag" style="background:var(--coral);color:#fff">No keyboard needed</span>
+    <h2 style="margin:10px 0 6px">Train your hands anywhere</h2>
+    <p class="muted" style="margin:0;max-width:70ch">Use a table, your desk or your knees. Good for the commute, a work break or days away from the synth. Keep every movement gentle, and stop if anything hurts.</p>
+    <div class="routine card" style="margin-top:16px">
+      <div class="rt-head">
+        <div>
+          <div class="muted" style="font-size:14px" id="rtStep">Guided routine · 9 exercises</div>
+          <h3 id="rtName" style="font-size:26px;margin-top:4px">7-minute hand routine</h3>
+          <p id="rtHow" style="margin:6px 0 0">Press Start and follow along. The beat helps you tap evenly.</p>
+        </div>
+        <div class="rt-time" id="rtTime">7:30</div>
+      </div>
+      <div class="bar" style="margin-top:14px"><i id="rtBar" style="width:0"></i></div>
+      <div class="row" style="margin-top:14px">
+        <button class="pri" id="rtGo">Start</button>
+        <button id="rtNext">Skip</button>
+        <button id="rtBeat" aria-pressed="true">Beat on</button>
+        <span id="rtMsg" class="muted" aria-live="polite"></span>
+      </div>
+    </div>
+    <div class="grid" id="awayGrid" style="margin-top:16px"></div>
+  </div>
+</section>
+
+<style>
+@media(max-width:700px){#chInv,#chHand{flex:1 1 40%}.chname{font-size:44px}}
+.roots{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.roots button,.types button{padding:0 6px}
+.roots button[aria-pressed=true],.types button[aria-pressed=true]{background:var(--blue);color:#fff;border-color:var(--blue)}
+.types{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chname{font:800 clamp(40px,7vw,64px)/1 Sora,sans-serif;color:var(--blue)}
+.prog{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.prog span{font:800 18px Sora,sans-serif;padding:10px 14px;border-radius:12px;background:var(--soft);min-width:64px;text-align:center}
+.prog span small{display:block;font:500 12px Inter,sans-serif;color:var(--mute)}
+.prog span.now{background:var(--sun);color:var(--sun-ink)}
+</style>
+<section id="v-chords" class="view hide">
+  <h2>Chords</h2>
+  <p class="muted">Pick a root note and a chord type. With four chords you can play hundreds of pop songs.</p>
+  <div class="hero" style="margin-top:18px">
+    <div class="card">
+      <h3>Root note</h3>
+      <div class="roots" id="roots" style="margin-top:10px"></div>
+      <h3 style="margin-top:16px">Type</h3>
+      <div class="types" id="types"></div>
+      <div class="row" style="margin-top:16px;justify-content:space-between">
+        <div><div class="chname" id="chName">C</div><div class="muted" id="chNotes"></div></div>
+        <div class="row"><button class="sun" id="chBlock">Play chord</button><button id="chArp">Arpeggio</button></div>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <label class="muted" for="chInv" style="font-size:14px">Position</label>
+        <select id="chInv"><option value="0">Root position</option><option value="1">1st inversion</option><option value="2">2nd inversion</option></select>
+        <label class="muted" for="chHand" style="font-size:14px">Hand</label>
+        <select id="chHand"><option value="r">Right hand</option><option value="l">Left hand</option></select>
+      </div>
+    </div>
+    <div class="card" style="padding:14px">
+      <div class="kbbox"><div id="chKb"></div></div>
+      <p class="muted" style="font-size:14px;margin:10px 0 0" id="chRecipe"></p>
+    </div>
+  </div>
+  <h3 style="margin-top:28px">Chord progressions</h3>
+  <p class="muted" style="margin:6px 0 0">Play each chord for four beats. Your left hand can hold the lowest note while your right hand plays the chord.</p>
+  <div class="grid" id="progs" style="margin-top:14px"></div>
+</section>
+
+<style>
+.lesson>*{margin:0 0 14px}.lesson>.tag{margin-bottom:10px}
+.lesson ul{margin:0;padding-left:20px}
+.lesson li{margin:4px 0}
+.staff{width:100%;max-width:520px;height:auto;display:block}
+.quiz{display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){.quiz{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.letters{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.letters button{font:800 20px Sora,sans-serif;padding:0}
+.letters button.good{background:var(--ok);color:#fff;border-color:var(--ok)}
+.letters button.bad{background:var(--coral);color:#fff;border-color:var(--coral)}
+.rh{display:grid;gap:8px;margin-top:6px}
+.rh div{display:flex;align-items:center;gap:10px;font-size:15px}
+.rh i{display:block;height:22px;border-radius:6px;background:var(--blue)}
+</style>
+<section id="v-theory" class="view hide">
+  <h2>Theory</h2>
+  <div class="card" style="margin-top:16px;border-color:var(--blue)">
+    <div class="quiz">
+      <div>
+        <span class="tag" style="background:var(--sun);color:var(--sun-ink)">Game</span>
+        <h3 style="margin:10px 0 4px">Name that note</h3>
+        <p class="muted" style="margin:0 0 10px">Tap the letter, or play it on your synth if the microphone is on.</p>
+        <div class="row" style="margin-bottom:8px">
+          <select id="qClef" aria-label="Clef"><option value="t">Treble clef (right hand)</option><option value="b">Bass clef (left hand)</option><option value="m">Both</option></select>
+        </div>
+        <svg class="staff" id="qStaff" viewBox="0 0 520 190" role="img" aria-label="Music staff with one note"></svg>
+      </div>
+      <div>
+        <div class="letters" id="qLetters"></div>
+        <p id="qMsg" aria-live="polite" aria-atomic="true" style="font:700 18px Sora,sans-serif;min-height:28px;margin:14px 0 6px"></p>
+        <div class="row">
+          <div class="stat" style="background:var(--soft)"><b id="qStreak">0</b><span class="muted">streak</span></div>
+          <div class="stat" style="background:var(--soft)"><b id="qBest">0</b><span class="muted">best</span></div>
+          <div class="stat" style="background:var(--soft)"><b id="qAcc">–</b><span class="muted">correct</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="lib" style="margin-top:22px">
+    <div class="list" id="lesList"></div>
+    <div class="card lesson" id="lesCard"></div>
+  </div>
+</section>
+
+<section id="v-keyboard" class="view hide">
+  <h2>Keyboard</h2>
+  <p class="muted">Tap the keys, or use your computer keys: A W S E D F T G Y H U J K play C to C. Use Z and X to move an octave down or up.</p>
+  <div class="card" style="padding:14px;margin-top:16px">
+    <div class="ctrl" style="margin-top:0">
+      <button id="kLbl" aria-pressed="true">Note names on</button>
+      <span class="muted" id="kOct">Computer keys: octave 4</span>
+      <span class="heard" style="background:var(--soft)" id="kLast">Last note: –</span>
+    </div>
+    <div class="kbbox"><div id="kKb"></div></div>
+  </div>
+  <div class="grid" style="margin-top:18px">
+    <div class="card">
+      <h3>Metronome</h3>
+      <div class="chname" id="mBpm" style="margin-top:10px">70</div>
+      <p class="muted" style="margin:0">beats per minute</p>
+      <div class="ctrl">
+        <label for="mRange">Tempo</label>
+        <input type="range" id="mRange" min="40" max="160" step="1" value="70">
+        <label for="mBeats">Beats</label>
+        <select id="mBeats"><option value="4">4/4</option><option value="3">3/4</option><option value="2">2/4</option></select>
+      </div>
+      <div class="row"><button class="pri" id="mGo">Start</button><div id="mDots" class="row" aria-hidden="true"></div></div>
+    </div>
+    <div class="card">
+      <h3>Your PSR-410 has 61 keys</h3>
+      <p class="muted" style="margin:8px 0 0">That is 5 octaves, from C2 to C7. Middle C (C4) is the C nearest the middle of the keyboard, usually right in front of the brand name. The coral dot on the screen keyboard marks it.</p>
+    </div>
+  </div>
+</section>
+
+<style>
+.guide{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr))}
+.guide .card{border-top:8px solid var(--blue)}
+.guide .card:nth-child(3n+2){border-top-color:var(--sun)}
+.guide .card:nth-child(3n){border-top-color:var(--coral)}
+.guide ol,.guide ul{margin:10px 0 0;padding-left:20px}
+.guide li{margin:6px 0}
+</style>
+<section id="v-guide" class="view hide">
+  <h2>Guide</h2>
+  <p class="muted">Short rules that make the biggest difference for beginners.</p>
+  <div class="guide" style="margin-top:18px">
+    <div class="card"><h3>Set up the PSR-410</h3><ol>
+      <li>Choose a piano voice. On Yamaha keyboards it is usually voice 001, Grand Piano.</li>
+      <li>Turn off styles and auto-accompaniment, so only your notes sound.</li>
+      <li>If your model has a Touch button, turn touch response on, so that pressing harder plays louder.</li>
+      <li>A sustain pedal (about €15) plugs into the Sustain jack on the back. Get one around week 9.</li>
+    </ol></div>
+    <div class="card"><h3>Sit right</h3><ul>
+      <li>Elbows level with the keys, or a little higher.</li>
+      <li>Sit on the front half of the seat, feet flat on the floor.</li>
+      <li>Sit far enough back that your elbows are slightly in front of your body.</li>
+      <li>Middle C should be in front of your belly button.</li>
+    </ul></div>
+    <div class="card"><h3>Hand shape</h3><ul>
+      <li>Curve your fingers as if you were holding a ball.</li>
+      <li>Play on the fingertips. The thumb plays on its side.</li>
+      <li>Keep your wrist level and loose: no dropping, no tension.</li>
+      <li>Shake your hands out whenever they feel tight.</li>
+    </ul></div>
+    <div class="card"><h3>How to practise</h3><ul>
+      <li>Slow and correct beats fast and messy. Speed comes by itself.</li>
+      <li>Practise in small chunks: 2 bars, then the next 2, then join them.</li>
+      <li>Do hands separately first, then together at half speed.</li>
+      <li>Fix a mistake by playing the bar right 3 times in a row.</li>
+    </ul></div>
+    <div class="card"><h3>Use the metronome</h3><ul>
+      <li>Start at 60 bpm for anything new.</li>
+      <li>Once you can play it 3 times in a row with no mistakes, go up 5 bpm.</li>
+      <li>Count out loud: "1 2 3 4". It feels silly, and it works.</li>
+    </ul></div>
+    <div class="card"><h3>Build the habit</h3><ul>
+      <li>Practise at the same time every day.</li>
+      <li>Leave the keyboard switched on and ready, so starting is easy.</li>
+      <li>Missed a day? Pick up where you stopped. You don't need to restart the week.</li>
+      <li>Record yourself every Saturday to hear how you are improving.</li>
+    </ul></div>
+    <div class="card"><h3>Listen mode</h3><ul>
+      <li>Press "Listen to my keyboard" at the top and allow the microphone.</li>
+      <li>Put the laptop near a speaker of your synth and use a piano voice.</li>
+      <li>Play one note at a time. Chords can confuse the listener.</li>
+      <li>In Follow me mode, the app moves on when it hears the right note.</li>
+    </ul></div>
+    <div class="card"><h3>When to see a teacher</h3><ul>
+      <li>Pain in your wrists or forearms that doesn't go away after a rest.</li>
+      <li>You feel stuck on the same thing for more than 2 weeks.</li>
+      <li>A few lessons around week 6 are a great way to check your technique.</li>
+    </ul></div>
+  </div>
+</section>
+</main>
+
+<script>
+{
+const NOTE_NAMES = ["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
+const LETTER_PC = {C:0,D:2,E:4,F:5,G:7,A:9,B:11};
+const LETTER_INDEX = {C:0,D:1,E:2,F:3,G:4,A:5,B:6};
+const BLACK_PCS = [1,3,6,8,10];
+
+function noteToMidi(noteText)
+{
+  const match = /^([A-G])([#b]?)(-?\d)$/.exec(noteText);
+  if (!match)
+  {
+    return null;
+  }
+  let midi = 12 * (parseInt(match[3], 10) + 1) + LETTER_PC[match[1]];
+  if (match[2] === "#")
+  {
+    midi += 1;
+  }
+  else if (match[2] === "b")
+  {
+    midi -= 1;
+  }
+  return midi;
+}
+function midiToName(midiNumber)
+{
+  return NOTE_NAMES[midiNumber % 12] + (Math.floor(midiNumber / 12) - 1);
+}
+function midiToFreq(midiNumber)
+{
+  return 440 * Math.pow(2, (midiNumber - 69) / 12);
+}
+function isBlack(midiNumber)
+{
+  return BLACK_PCS.includes(midiNumber % 12);
+}
+
+function parseSequence(sequenceText)
+{
+  const steps = [];
+  for (const token of sequenceText.trim().split(/\s+/))
+  {
+    if (token === "|")
+    {
+      steps.push({bar:true});
+      continue;
+    }
+    const [notePart, beatPart] = token.split(":");
+    const beats = beatPart ? parseFloat(beatPart) : 1;
+    if (notePart === "R")
+    {
+      steps.push({notes:[], fingers:[], beats:beats, label:"rest"});
+      continue;
+    }
+    const notes = [];
+    const fingers = [];
+    for (const piece of notePart.split("+"))
+    {
+      const [noteName, fingerText] = piece.split("/");
+      notes.push(noteToMidi(noteName));
+      fingers.push(fingerText ? parseInt(fingerText, 10) : null);
+    }
+    steps.push({notes:notes, fingers:fingers, beats:beats, label:notePart.split("+").map(piece => piece.split("/")[0].replace(/-?\d$/, "")).join("+")});
+  }
+  return steps;
+}
+
+let audioContext = null;
+let masterGain = null;
+function getAudio()
+{
+  if (!audioContext)
+  {
+    const AudioCtor = window.AudioContext || window.webkitAudioContext;
+    audioContext = new AudioCtor();
+    masterGain = audioContext.createGain();
+    masterGain.gain.value = 0.5;
+    masterGain.connect(audioContext.destination);
+  }
+  if (audioContext.state === "suspended")
+  {
+    audioContext.resume();
+  }
+  return audioContext;
+}
+function playTone(midiNumber, durationSeconds, volume)
+{
+  try
+  {
+    const context = getAudio();
+    const startTime = context.currentTime;
+    const frequency = midiToFreq(midiNumber);
+    const noteGain = context.createGain();
+    const peak = volume || 0.35;
+    noteGain.gain.setValueAtTime(0.0001, startTime);
+    noteGain.gain.exponentialRampToValueAtTime(peak, startTime + 0.01);
+    noteGain.gain.exponentialRampToValueAtTime(peak * 0.35, startTime + 0.25);
+    noteGain.gain.exponentialRampToValueAtTime(0.0001, startTime + Math.max(0.4, durationSeconds) + 0.6);
+    const filter = context.createBiquadFilter();
+    filter.type = "lowpass";
+    filter.frequency.value = Math.min(9000, frequency * 6);
+    filter.connect(noteGain);
+    noteGain.connect(masterGain);
+    const partials = [[1, "triangle", 1], [2, "sine", 0.35], [3, "sine", 0.12]];
+    for (const [multiple, waveType, level] of partials)
+    {
+      const oscillator = context.createOscillator();
+      const partialGain = context.createGain();
+      oscillator.type = waveType;
+      oscillator.frequency.value = frequency * multiple;
+      partialGain.gain.value = level;
+      oscillator.connect(partialGain);
+      partialGain.connect(filter);
+      oscillator.start(startTime);
+      oscillator.stop(startTime + Math.max(0.4, durationSeconds) + 0.7);
+    }
+  }
+  catch (error)
+  {
+  }
+}
+function playClick(accented)
+{
+  try
+  {
+    const context = getAudio();
+    const startTime = context.currentTime;
+    const oscillator = context.createOscillator();
+    const clickGain = context.createGain();
+    oscillator.frequency.value = accented ? 1600 : 1000;
+    clickGain.gain.setValueAtTime(0.4, startTime);
+    clickGain.gain.exponentialRampToValueAtTime(0.0001, startTime + 0.06);
+    oscillator.connect(clickGain);
+    clickGain.connect(masterGain);
+    oscillator.start(startTime);
+    oscillator.stop(startTime + 0.08);
+  }
+  catch (error)
+  {
+  }
+}
+
+const noteListeners = new Set();
+function emitNote(midiNumber, source)
+{
+  for (const listener of noteListeners)
+  {
+    listener(midiNumber, source);
+  }
+}
+
+function makeKeyboard(container, lowNote, highNote, options)
+{
+  const settings = options || {};
+  const lowMidi = noteToMidi(lowNote);
+  const highMidi = noteToMidi(highNote);
+  const keyElements = {};
+  const board = document.createElement("div");
+  board.className = "kb";
+  if (settings.keyWidth)
+  {
+    board.style.setProperty("--kw", settings.keyWidth + "px");
+  }
+  let currentWhite = null;
+  for (let midiNumber = lowMidi; midiNumber <= highMidi; midiNumber++)
+  {
+    const keyElement = document.createElement("div");
+    keyElement.dataset.m = midiNumber;
+    keyElement.setAttribute("role", "button");
+    keyElement.setAttribute("aria-label", midiToName(midiNumber));
+    if (isBlack(midiNumber))
+    {
+      keyElement.className = "bk";
+      keyElement.innerHTML = '<span class="lbl"></span>';
+      if (currentWhite)
+      {
+        currentWhite.appendChild(keyElement);
+      }
+    }
+    else
+    {
+      const isC = midiNumber % 12 === 0;
+      keyElement.className = "wk" + (isC ? " c" : "") + (midiNumber === 60 ? " mid" : "");
+      const labelText = isC ? midiToName(midiNumber) : NOTE_NAMES[midiNumber % 12];
+      keyElement.innerHTML = '<span class="lbl">' + labelText + '</span>';
+      board.appendChild(keyElement);
+      currentWhite = keyElement;
+    }
+    keyElements[midiNumber] = keyElement;
+  }
+  board.addEventListener("pointerdown", event =>
+  {
+    const keyElement = event.target.closest("[data-m]");
+    if (!keyElement)
+    {
+      return;
+    }
+    event.stopPropagation();
+    const midiNumber = parseInt(keyElement.dataset.m, 10);
+    playTone(midiNumber, 0.6);
+    flash(midiNumber);
+    emitNote(midiNumber, "tap");
+  });
+  container.innerHTML = "";
+  container.appendChild(board);
+  function flash(midiNumber)
+  {
+    const keyElement = keyElements[midiNumber];
+    if (!keyElement)
+    {
+      return;
+    }
+    keyElement.classList.add("hit");
+    setTimeout(() => keyElement.classList.remove("hit"), 260);
+  }
+  function clear()
+  {
+    for (const keyElement of Object.values(keyElements))
+    {
+      keyElement.classList.remove("on", "on2", "next");
+      const badge = keyElement.querySelector(":scope > .fg");
+      if (badge)
+      {
+        badge.remove();
+      }
+    }
+  }
+  function mark(midiList, className, fingerList)
+  {
+    midiList.forEach((midiNumber, index) =>
+    {
+      const keyElement = keyElements[midiNumber];
+      if (!keyElement)
+      {
+        return;
+      }
+      keyElement.classList.add(className || "on");
+      const finger = fingerList ? fingerList[index] : null;
+      if (finger)
+      {
+        const badge = document.createElement("span");
+        badge.className = "fg";
+        badge.textContent = finger;
+        keyElement.insertBefore(badge, keyElement.firstChild);
+      }
+    });
+  }
+  function reveal(midiNumber)
+  {
+    const keyElement = keyElements[midiNumber];
+    const box = container.closest(".kbbox");
+    if (!keyElement || !box)
+    {
+      return;
+    }
+    api.lastReveal = midiNumber;
+    if (!box.clientWidth)
+    {
+      return;
+    }
+    const keyRect = keyElement.getBoundingClientRect();
+    const boxRect = box.getBoundingClientRect();
+    if (keyRect.left < boxRect.left + 20 || keyRect.right > boxRect.right - 20)
+    {
+      box.scrollLeft += keyRect.left - boxRect.left - boxRect.width / 2 + keyRect.width / 2;
+    }
+  }
+  function setLabels(showLabels)
+  {
+    board.classList.toggle("nolabel", !showLabels);
+  }
+  const api = {flash:flash, clear:clear, mark:mark, reveal:reveal, setLabels:setLabels, lowMidi:lowMidi, highMidi:highMidi, lastReveal:60, box:board};
+  allKeyboards.add(api);
+  return api;
+}
+const allKeyboards = new Set();
+function revealVisibleKeyboards()
+{
+  for (const keyboard of allKeyboards)
+  {
+    if (!keyboard.box.isConnected)
+    {
+      allKeyboards.delete(keyboard);
+    }
+    else if (keyboard.box.offsetParent)
+    {
+      keyboard.reveal(keyboard.lastReveal);
+    }
+  }
+}
+window.addEventListener("resize", () => revealVisibleKeyboards());
+
+function makePlayer(keyboard, sequenceElement, onStateChange)
+{
+  let timers = [];
+  let followIndex = -1;
+  let followSteps = [];
+  let followListener = null;
+  function stopAll(onlyIfActive)
+  {
+    if (onlyIfActive === true && !timers.length && !followListener)
+    {
+      return;
+    }
+    timers.forEach(clearTimeout);
+    timers = [];
+    if (followListener)
+    {
+      noteListeners.delete(followListener);
+      followListener = null;
+    }
+    followIndex = -1;
+    keyboard.clear();
+    paintSequence(-1, -1);
+    if (onStateChange)
+    {
+      onStateChange("idle");
+    }
+  }
+  function paintSequence(activeIndex, doneUntil)
+  {
+    if (!sequenceElement)
+    {
+      return;
+    }
+    sequenceElement.querySelectorAll("[data-i]").forEach(chip =>
+    {
+      const chipIndex = parseInt(chip.dataset.i, 10);
+      chip.classList.toggle("now", chipIndex === activeIndex);
+      chip.classList.toggle("ok", chipIndex < doneUntil && chipIndex !== activeIndex);
+    });
+  }
+  function play(steps, bpm)
+  {
+    stopAll();
+    if (onStateChange)
+    {
+      onStateChange("playing");
+    }
+    const beatSeconds = 60 / bpm;
+    let elapsed = 0.15;
+    steps.forEach((step, index) =>
+    {
+      if (step.bar)
+      {
+        return;
+      }
+      const startDelay = elapsed;
+      timers.push(setTimeout(() =>
+      {
+        keyboard.clear();
+        keyboard.mark(step.notes, "on", step.fingers);
+        if (step.notes.length)
+        {
+          keyboard.reveal(step.notes[0]);
+        }
+        for (const midiNumber of step.notes)
+        {
+          playTone(midiNumber, step.beats * beatSeconds * 0.9);
+        }
+        paintSequence(index, index);
+      }, startDelay * 1000));
+      elapsed += step.beats * beatSeconds;
+    });
+    timers.push(setTimeout(() =>
+    {
+      timers = [];
+      keyboard.clear();
+      paintSequence(-1, -1);
+      if (onStateChange)
+      {
+        onStateChange("idle");
+      }
+    }, (elapsed + 0.4) * 1000));
+  }
+  function showFollowStep()
+  {
+    keyboard.clear();
+    while (followIndex < followSteps.length && (followSteps[followIndex].bar || followSteps[followIndex].notes.length === 0))
+    {
+      followIndex++;
+    }
+    if (followIndex >= followSteps.length)
+    {
+      if (followListener)
+      {
+        noteListeners.delete(followListener);
+        followListener = null;
+      }
+      paintSequence(-1, 99999);
+      if (onStateChange)
+      {
+        onStateChange("finished");
+      }
+      [0, 4, 7, 12].forEach((offset, index) => setTimeout(() => playTone(72 + offset, 0.4, 0.25), index * 110));
+      return;
+    }
+    const step = followSteps[followIndex];
+    keyboard.mark(step.notes, "on", step.fingers);
+    keyboard.reveal(step.notes[0]);
+    paintSequence(followIndex, followIndex);
+  }
+  function follow(steps)
+  {
+    stopAll();
+    followSteps = steps;
+    followIndex = 0;
+    if (onStateChange)
+    {
+      onStateChange("following");
+    }
+    followListener = (midiNumber, source) =>
+    {
+      const step = followSteps[followIndex];
+      if (!step)
+      {
+        return;
+      }
+      const expected = step.notes;
+      const matches = source === "mic" ? expected.some(note => note % 12 === midiNumber % 12) : expected.includes(midiNumber);
+      if (matches)
+      {
+        followIndex++;
+        setTimeout(showFollowStep, source === "mic" ? 120 : 60);
+      }
+    };
+    noteListeners.add(followListener);
+    showFollowStep();
+  }
+  return {play:play, follow:follow, stop:stopAll};
+}
+
+function sequenceChips(steps)
+{
+  return steps.map((step, index) =>
+  {
+    if (step.bar)
+    {
+      return '<span class="sep">|</span>';
+    }
+    const durationMark = step.beats >= 4 ? " ––" : step.beats >= 2 ? " –" : step.beats === 1.5 ? "." : step.beats < 1 ? "·" : "";
+    return '<span data-i="' + index + '">' + step.label + durationMark + '</span>';
+  }).join("");
+}
+
+const SONGS = [
+  {id:"mary", title:"Mary had a little lamb", level:1, bpm:90, hand:"Right hand, thumb on middle C", chords:"C · C · G · C", seq:"E4/3 D4/2 C4/1 D4/2 | E4/3 E4/3 E4/3:2 | D4/2 D4/2 D4/2:2 | E4/3 G4/5 G4/5:2 | E4/3 D4/2 C4/1 D4/2 | E4/3 E4/3 E4/3 E4/3 | D4/2 D4/2 E4/3 D4/2 | C4/1:4"},
+  {id:"ode", title:"Ode to joy", level:1, bpm:90, hand:"Right hand, thumb on middle C", chords:"C · G · C · G C", seq:"E4/3 E4/3 F4/4 G4/5 | G4/5 F4/4 E4/3 D4/2 | C4/1 C4/1 D4/2 E4/3 | E4/3:1.5 D4/2:0.5 D4/2:2 | E4/3 E4/3 F4/4 G4/5 | G4/5 F4/4 E4/3 D4/2 | C4/1 C4/1 D4/2 E4/3 | D4/2:1.5 C4/1:0.5 C4/1:2"},
+  {id:"twinkle", title:"Twinkle twinkle little star", level:1, bpm:96, hand:"Right hand: thumb on C, stretch finger 5 to A", chords:"C F C | F C G C", seq:"C4/1 C4/1 G4/4 G4/4 | A4/5 A4/5 G4/4:2 | F4/3 F4/3 E4/2 E4/2 | D4/1 D4/1 C4/1:2 | G4/4 G4/4 F4/3 F4/3 | E4/2 E4/2 D4/1:2 | G4/4 G4/4 F4/3 F4/3 | E4/2 E4/2 D4/1:2 | C4/1 C4/1 G4/4 G4/4 | A4/5 A4/5 G4/4:2 | F4/3 F4/3 E4/2 E4/2 | D4/1 D4/1 C4/1:2"},
+  {id:"frere", title:"Frère Jacques", level:2, bpm:100, hand:"Right hand in C position, last line reaches down to G3", chords:"C all the way", seq:"C4/1 D4/2 E4/3 C4/1 | C4/1 D4/2 E4/3 C4/1 | E4/3 F4/4 G4/5:2 | E4/3 F4/4 G4/5:2 | G4/5:0.5 A4:0.5 G4/5:0.5 F4/4:0.5 E4/3 C4/1 | G4/5:0.5 A4:0.5 G4/5:0.5 F4/4:0.5 E4/3 C4/1 | C4/1 G3 C4/1:2 | C4/1 G3 C4/1:2"},
+  {id:"jingle", title:"Jingle bells", level:2, bpm:110, hand:"Right hand, thumb on C", chords:"C · F C · G · C", seq:"E4/3 E4/3 E4/3:2 | E4/3 E4/3 E4/3:2 | E4/3 G4/5 C4/1:1.5 D4/2:0.5 | E4/3:4 | F4/4 F4/4 F4/4:1.5 F4/4:0.5 | F4/4 E4/3 E4/3 E4/3:0.5 E4/3:0.5 | E4/3 D4/2 D4/2 E4/3 | D4/2:2 G4/5:2 | E4/3 E4/3 E4/3:2 | E4/3 E4/3 E4/3:2 | E4/3 G4/5 C4/1:1.5 D4/2:0.5 | E4/3:4 | F4/4 F4/4 F4/4 F4/4 | F4/4 E4/3 E4/3 E4/3:0.5 E4/3:0.5 | G4/5 G4/5 F4/4 D4/2 | C4/1:4"},
+  {id:"saints", title:"When the saints go marching in", level:2, bpm:110, hand:"Right hand, thumb on C", chords:"C · G · C F C G C", seq:"C4/1 E4/3 F4/4 G4/5:4 | C4/1 E4/3 F4/4 G4/5:4 | C4/1 E4/3 F4/4 G4/5:2 E4/3:2 | C4/1:2 E4/3:2 D4/2:4 | E4/3 E4/3 D4/2 C4/1:3 | C4/1 E4/3:2 G4/5:2 | G4/5 F4/4:3 | E4/3 F4/4 G4/5:2 E4/3:2 | C4/1:2 D4/2:2 C4/1:4"},
+  {id:"birthday", title:"Happy birthday", level:3, bpm:100, hand:"Starts below middle C, then stretches up. Move your hand when you need to.", chords:"C G | G C | C F | C G C", seq:"G3:0.75 G3:0.25 A3 G3 | C4 B3:2 | G3:0.75 G3:0.25 A3 G3 | D4 C4:2 | G3:0.75 G3:0.25 G4 E4 | C4 B3 A3:2 | F4:0.75 F4:0.25 E4 C4 | D4 C4:2"},
+  {id:"grace", title:"Amazing grace", level:3, bpm:84, hand:"3/4 time: count 1 2 3. Starts on G below middle C.", chords:"C F C | C G | C F C | G C", seq:"G3 | C4:2 E4:0.5 C4:0.5 | E4:2 D4 | C4:2 A3 | G3:2 G3 | C4:2 E4:0.5 C4:0.5 | E4:2 D4 | G4:3 | G4:2 E4 | G4:2 E4:0.5 C4:0.5 | E4:2 D4 | C4:2 A3 | G3:2 G3 | C4:2 E4:0.5 C4:0.5 | E4:2 D4 | C4:3"},
+  {id:"minuet", title:"Minuet in G (opening)", level:4, bpm:96, hand:"Key of G: every F is F sharp. 3/4 time.", chords:"G C G D", seq:"D5 G4:0.5 A4:0.5 B4:0.5 C5:0.5 | D5 G4 G4 | E5 C5:0.5 D5:0.5 E5:0.5 F#5:0.5 | G5 G4 G4 | C5 D5:0.5 C5:0.5 B4:0.5 A4:0.5 | B4 C5:0.5 B4:0.5 A4:0.5 G4:0.5 | F#4 G4:0.5 A4:0.5 B4:0.5 G4:0.5 | A4:3"},
+  {id:"elise", title:"Für Elise (opening)", level:4, bpm:76, hand:"Light and gentle. Eighth notes: count 1-and-2-and.", chords:"Am E Am", seq:"E5:0.5 D#5:0.5 | E5:0.5 D#5:0.5 E5:0.5 B4:0.5 D5:0.5 C5:0.5 | A4:1.5 C4:0.5 E4:0.5 A4:0.5 | B4:1.5 E4:0.5 G#4:0.5 B4:0.5 | C5:1.5 E4:0.5 E5:0.5 D#5:0.5 | E5:0.5 D#5:0.5 E5:0.5 B4:0.5 D5:0.5 C5:0.5 | A4:1.5 C4:0.5 E4:0.5 A4:0.5 | B4:1.5 E4:0.5 C5:0.5 B4:0.5 | A4:2"}
+];
+
+const EXERCISES = [
+  {id:"five-r", title:"Five fingers, right hand", tag:"Week 1", bpm:70, tip:"Thumb on middle C. Each finger gets its own key. Keep the other fingers resting lightly on their keys.", seq:"C4/1 D4/2 E4/3 F4/4 G4/5 | F4/4 E4/3 D4/2 C4/1:2 | C4/1 D4/2 E4/3 F4/4 G4/5 | F4/4 E4/3 D4/2 C4/1:2"},
+  {id:"five-l", title:"Five fingers, left hand", tag:"Week 2", bpm:70, tip:"Left pinky on the C below middle C. The left thumb ends on G.", seq:"C3/5 D3/4 E3/3 F3/2 G3/1 | F3/2 E3/3 D3/4 C3/5:2 | C3/5 D3/4 E3/3 F3/2 G3/1 | F3/2 E3/3 D3/4 C3/5:2"},
+  {id:"mirror", title:"Both hands together", tag:"Week 3", bpm:60, tip:"Both hands play the same notes, one octave apart. Left pinky on C3, right thumb on C4. Notice that the finger numbers are opposite.", seq:"C3/5+C4/1 D3/4+D4/2 E3/3+E4/3 F3/2+F4/4 G3/1+G4/5 | F3/2+F4/4 E3/3+E4/3 D3/4+D4/2 C3/5+C4/1:2"},
+  {id:"thirds", title:"Skipping thirds", tag:"Week 3", bpm:70, tip:"Skip one key each time: 1-3, 2-4, 3-5. This trains finger independence.", seq:"C4/1 E4/3 D4/2 F4/4 | E4/3 G4/5 F4/4 D4/2 | E4/3 C4/1 D4/2 B3 | C4/1:2"},
+  {id:"hanon", title:"Hanon no. 1 (first steps)", tag:"Week 5", bpm:60, tip:"A famous finger workout. The pattern moves up one key each group. Keep every note even and the same loudness.", seq:"C4/1 E4/2 F4/3 G4/4 A4/5 G4/4 F4/3 E4/2 | D4/1 F4/2 G4/3 A4/4 B4/5 A4/4 G4/3 F4/2 | E4/1 G4/2 A4/3 B4/4 C5/5 B4/4 A4/3 G4/2 | F4/1 A4/2 B4/3 C5/4 D5/5 C5/4 B4/3 A4/2 | G4/1:4"},
+  {id:"scale-c-r", title:"C major scale, right hand", tag:"Week 5", bpm:60, tip:"After finger 3 on E, the thumb passes under to F. Coming down, finger 3 crosses over the thumb.", seq:"C4/1 D4/2 E4/3 F4/1 G4/2 A4/3 B4/4 C5/5 | B4/4 A4/3 G4/2 F4/1 E4/3 D4/2 C4/1:2"},
+  {id:"scale-c-l", title:"C major scale, left hand", tag:"Week 6", bpm:60, tip:"Pinky starts. After the thumb on G, finger 3 crosses over to A.", seq:"C3/5 D3/4 E3/3 F3/2 G3/1 A3/3 B3/2 C4/1 | B3/2 A3/3 G3/1 F3/2 E3/3 D3/4 C3/5:2"},
+  {id:"scale-am", title:"A minor scale, right hand", tag:"Week 6", bpm:60, tip:"All white keys from A to A. Same fingering as C major: thumb under after finger 3.", seq:"A3/1 B3/2 C4/3 D4/1 E4/2 F4/3 G4/4 A4/5 | G4/4 F4/3 E4/2 D4/1 C4/3 B3/2 A3/1:2"},
+  {id:"scale-g", title:"G major scale, right hand", tag:"Week 8", bpm:60, tip:"One black key: F sharp, played with finger 4.", seq:"G4/1 A4/2 B4/3 C5/1 D5/2 E5/3 F#5/4 G5/5 | F#5/4 E5/3 D5/2 C5/1 B4/3 A4/2 G4/1:2"},
+  {id:"scale-f", title:"F major scale, right hand", tag:"Week 11", bpm:60, tip:"The odd one: finger 4 plays B flat, then the thumb goes under to C.", seq:"F4/1 G4/2 A4/3 Bb4/4 C5/1 D5/2 E5/3 F5/4 | E5/3 D5/2 C5/1 Bb4/4 A4/3 G4/2 F4/1:2"},
+  {id:"chords-lh", title:"Left-hand chords C, F, G", tag:"Week 4", bpm:60, tip:"Fingers 5-3-1 for C and G chords. For F, keep the C on top with your thumb (5-2-1) so the hand barely moves.", seq:"C3/5+E3/3+G3/1:4 | C3/5+F3/2+A3/1:4 | B2/5+D3/3+G3/1:4 | C3/5+E3/3+G3/1:4"},
+  {id:"broken", title:"Broken chords", tag:"Week 9", bpm:72, tip:"Play the chord one note at a time: bottom, middle, top, middle. This is the base of many accompaniments.", seq:"C3/5 E3/3 G3/1 E3/3 | C3/5 F3/2 A3/1 F3/2 | B2/5 D3/3 G3/1 D3/3 | C3/5 E3/3 G3/1:2"},
+  {id:"alberti", title:"Alberti bass", tag:"Week 10", bpm:72, tip:"Bottom, top, middle, top. Mozart used it everywhere. Keep the wrist loose and let it rock a little.", seq:"C3/5:0.5 G3/1:0.5 E3/3:0.5 G3/1:0.5 C3/5:0.5 G3/1:0.5 E3/3:0.5 G3/1:0.5 | C3/5:0.5 A3/1:0.5 F3/2:0.5 A3/1:0.5 C3/5:0.5 A3/1:0.5 F3/2:0.5 A3/1:0.5 | B2/5:0.5 G3/1:0.5 D3/3:0.5 G3/1:0.5 B2/5:0.5 G3/1:0.5 D3/3:0.5 G3/1:0.5 | C3/5+E3/3+G3/1:2"},
+  {id:"together", title:"Hands together: melody and bass", tag:"Week 4", bpm:60, tip:"The left hand holds a long C while the right hand plays the tune. Start very slowly.", seq:"C3/5+E4/3 D4/2 C4/1 D4/2 | C3/5+E4/3 E4/3 E4/3:2 | G3/1+D4/2 D4/2 D4/2:2 | C3/5+E4/3 G4/5 G4/5:2 | C3/5+E4/3 D4/2 C4/1 D4/2 | C3/5+E4/3 E4/3 E4/3 E4/3 | G3/1+D4/2 D4/2 E4/3 D4/2 | C3/5+C4/1:4"}
+];
+
+const LESSONS = [
+  {id:"keys", title:"The keyboard map", week:1},
+  {id:"rhythm", title:"Finger numbers and note lengths", week:2},
+  {id:"treble", title:"Reading the treble staff", week:3},
+  {id:"bass", title:"Reading the bass staff", week:4},
+  {id:"steps", title:"Half steps, whole steps and scales", week:5},
+  {id:"triads", title:"Major and minor chords", week:6},
+  {id:"time", title:"Time signatures and rests", week:7},
+  {id:"sharps", title:"Sharps, flats and key signatures", week:8},
+  {id:"inversions", title:"Chord inversions", week:9},
+  {id:"waltz", title:"3/4 time and accompaniment", week:10},
+  {id:"dynamics", title:"Dynamics and intervals", week:11},
+  {id:"circle", title:"The circle of fifths", week:12}
+];
+
+const WEEKS = [
+  {title:"Find your way around the keys", goal:"Learn note names, sit well and play five notes with the right hand.", blocks:[["Warm-up","ex","five-r",5],["Theory","lesson","keys",7],["Note game","quiz","t",5],["Song","song","mary",13]]},
+  {title:"Wake up the left hand", goal:"Five-finger position in the left hand, note lengths, and a second song.", blocks:[["Warm-up","ex","five-r",4],["Left hand","ex","five-l",6],["Theory","lesson","rhythm",6],["Song","song","ode",14]]},
+  {title:"Start reading music", goal:"Read the treble staff and play wider patterns.", blocks:[["Warm-up","ex","mirror",5],["Fingers","ex","thirds",5],["Theory","lesson","treble",8],["Song","song","twinkle",12]]},
+  {title:"Hands together", goal:"Left hand chords under a right hand melody. The big step of the month.", blocks:[["Warm-up","ex","five-l",4],["Chords","ex","chords-lh",6],["Theory","lesson","bass",6],["Hands together","ex","together",14]]},
+  {title:"Your first real scale", goal:"Thumb-under technique and the C major scale.", blocks:[["Warm-up","ex","hanon",6],["Scale","ex","scale-c-r",8],["Theory","lesson","steps",5],["Song","song","jingle",11]]},
+  {title:"The minor mood", goal:"A minor, the C–G–Am–F progression, and a left-hand scale.", blocks:[["Warm-up","ex","scale-c-l",6],["Scale","ex","scale-am",5],["Chords","chord","pop-c",8],["Song","song","frere",11]]},
+  {title:"Rhythm and counting", goal:"Count out loud, use the metronome and play long notes in full.", blocks:[["Warm-up","ex","hanon",5],["Theory","lesson","time",6],["Metronome","metro","70",5],["Song","song","saints",14]]},
+  {title:"Into G major", goal:"Your first black key in a scale, and the idea of a key signature.", blocks:[["Warm-up","ex","scale-c-r",5],["Scale","ex","scale-g",7],["Theory","lesson","sharps",6],["Song","song","birthday",12]]},
+  {title:"Smooth chord changes", goal:"Inversions, so chords stay close and your hand barely moves.", blocks:[["Warm-up","ex","scale-g",5],["Chords","chord","inv-c",8],["Broken chords","ex","broken",6],["Song","song","birthday",11]]},
+  {title:"Accompaniment patterns", goal:"Alberti bass and a song in 3/4 time.", blocks:[["Warm-up","ex","broken",5],["Left hand","ex","alberti",8],["Theory","lesson","waltz",5],["Song","song","grace",12]]},
+  {title:"F major and expression", goal:"The F major scale, loud and soft playing, and intervals.", blocks:[["Warm-up","ex","alberti",5],["Scale","ex","scale-f",7],["Theory","lesson","dynamics",6],["Song","song","minuet",12]]},
+  {title:"Your first concert", goal:"Polish two pieces and record a short concert of everything you learned.", blocks:[["Warm-up","ex","scale-f",5],["Theory","lesson","circle",5],["Piece 1","song","minuet",10],["Piece 2","song","elise",10]]}
+];
+
+const DAY_TIPS = [
+  "Day 1: learn it slowly. Hands separately, and look at the finger numbers.",
+  "Day 2: same again. Aim for smooth, with no stops.",
+  "Day 3: turn on the metronome at 60 bpm and keep a steady beat.",
+  "Day 4: speed up by 10 bpm, or try it without looking at the screen.",
+  "Day 5: play it from memory. Peek only when you are stuck.",
+  "Day 6: review day. Play everything from this week once and record yourself.",
+  "Day 7: free play or rest. Make up a tune using the notes and chords you know."
+];
+
+const CHORD_TYPES = [
+  {id:"maj", label:"Major", suffix:"", intervals:[0,4,7], recipe:"Root + 4 half steps + 3 half steps. Sounds happy and bright."},
+  {id:"min", label:"Minor", suffix:"m", intervals:[0,3,7], recipe:"Root + 3 half steps + 4 half steps. Sounds sad or moody."},
+  {id:"7", label:"7", suffix:"7", intervals:[0,4,7,10], recipe:"A major chord plus the note 10 half steps above the root. Bluesy, wants to move on."},
+  {id:"maj7", label:"Maj7", suffix:"maj7", intervals:[0,4,7,11], recipe:"A major chord plus the note 11 half steps up. Dreamy and soft."},
+  {id:"m7", label:"m7", suffix:"m7", intervals:[0,3,7,10], recipe:"A minor chord plus the note 10 half steps up. Smooth, jazzy."},
+  {id:"sus2", label:"Sus2", suffix:"sus2", intervals:[0,2,7], recipe:"Root + 2 + 5 half steps. Open, floating, neither happy nor sad."},
+  {id:"sus4", label:"Sus4", suffix:"sus4", intervals:[0,5,7], recipe:"Root + 5 + 2 half steps. Tense, wants to fall back to major."},
+  {id:"dim", label:"Dim", suffix:"dim", intervals:[0,3,6], recipe:"Root + 3 + 3 half steps. Spooky and unstable."}
+];
+
+const PROGRESSIONS = [
+  {id:"pop-c", title:"The pop progression in C", note:"I – V – vi – IV: heard in hundreds of hits.", chords:[["C","maj","I"],["G","maj","V"],["A","min","vi"],["F","maj","IV"]]},
+  {id:"inv-c", title:"C – F – G with inversions", note:"Use inversions so each chord is right next to the last one.", chords:[["C","maj","I",0],["F","maj","IV",2],["G","maj","V",1],["C","maj","I",0]]},
+  {id:"blues", title:"Simple blues", note:"I – IV – I – V: the backbone of rock and roll.", chords:[["C","7","I7"],["F","7","IV7"],["C","7","I7"],["G","7","V7"]]},
+  {id:"sad", title:"Sad and cinematic", note:"vi – IV – I – V: the same chords, darker order.", chords:[["A","min","vi"],["F","maj","IV"],["C","maj","I"],["G","maj","V"]]},
+  {id:"pop-g", title:"The pop progression in G", note:"Same pattern in G: G – D – Em – C.", chords:[["G","maj","I"],["D","maj","V"],["E","min","vi"],["C","maj","IV"]]},
+  {id:"jazz", title:"Jazz 2-5-1", note:"ii7 – V7 – Imaj7: the most common jazz move.", chords:[["D","m7","ii7"],["G","7","V7"],["C","maj7","Imaj7"],["C","maj7","Imaj7"]]}
+];
+
+const STORE_KEY = "piano-coach-v1";
+let state = {done:{}, minutes:0, quizBest:0, quizRight:0, quizTotal:0, selWeek:null, selDay:null, days:[]};
+try
+{
+  const saved = JSON.parse(localStorage.getItem(STORE_KEY) || "null");
+  if (saved)
+  {
+    state = Object.assign(state, saved);
+  }
+}
+catch (error)
+{
+}
+let remoteDoc = null;
+let saveTimer = null;
+function save()
+{
+  try
+  {
+    localStorage.setItem(STORE_KEY, JSON.stringify(state));
+  }
+  catch (error)
+  {
+  }
+  if (remoteDoc)
+  {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() =>
+    {
+      remoteDoc.set({done:state.done, minutes:state.minutes, quizBest:state.quizBest, quizRight:state.quizRight, quizTotal:state.quizTotal, days:state.days.slice(-400)}).catch(() => {});
+    }, 800);
+  }
+  renderStats();
+}
+function localDateString(dateValue)
+{
+  const value = dateValue || new Date();
+  return value.getFullYear() + "-" + String(value.getMonth() + 1).padStart(2, "0") + "-" + String(value.getDate()).padStart(2, "0");
+}
+function computeStreak()
+{
+  const daySet = new Set(state.days);
+  let streak = 0;
+  const cursor = new Date();
+  if (!daySet.has(localDateString(cursor)))
+  {
+    cursor.setDate(cursor.getDate() - 1);
+  }
+  while (daySet.has(localDateString(cursor)))
+  {
+    streak++;
+    cursor.setDate(cursor.getDate() - 1);
+  }
+  return streak;
+}
+function nextDay()
+{
+  for (let weekIndex = 0; weekIndex < 12; weekIndex++)
+  {
+    for (let dayIndex = 0; dayIndex < 7; dayIndex++)
+    {
+      if (!state.done["w" + weekIndex + "d" + dayIndex])
+      {
+        return [weekIndex, dayIndex];
+      }
+    }
+  }
+  return [11, 6];
+}
+function currentDay()
+{
+  if (state.selWeek !== null && state.selDay !== null)
+  {
+    return [state.selWeek, state.selDay];
+  }
+  return nextDay();
+}
+function renderStats()
+{
+  const doneCount = Object.keys(state.done).length;
+  document.getElementById("sWeek").textContent = nextDay()[0] + 1;
+  document.getElementById("sDays").textContent = doneCount;
+  document.getElementById("sStreak").textContent = computeStreak();
+  document.getElementById("sMin").textContent = Math.round(state.minutes);
+  const percent = Math.round(doneCount / 84 * 100);
+  document.getElementById("tPct").textContent = percent + "%";
+  document.getElementById("tBar").style.width = percent + "%";
+  document.getElementById("tWeeks").innerHTML = WEEKS.map((week, weekIndex) =>
+  {
+    let weekDone = 0;
+    for (let dayIndex = 0; dayIndex < 7; dayIndex++)
+    {
+      if (state.done["w" + weekIndex + "d" + dayIndex])
+      {
+        weekDone++;
+      }
+    }
+    return '<div title="Week ' + (weekIndex + 1) + '" style="height:34px;border-radius:6px;background:var(--soft);position:relative;overflow:hidden"><i style="position:absolute;left:0;right:0;bottom:0;height:' + Math.round(weekDone / 7 * 100) + '%;background:var(--blue)"></i><span style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:700 12px Sora,sans-serif;color:var(--ink);mix-blend-mode:normal">' + (weekIndex + 1) + '</span></div>';
+  }).join("");
+}
+
+const VIEWS = ["today","plan","songs","hands","chords","theory","keyboard","guide"];
+const players = [];
+function stopAllPlayers()
+{
+  players.forEach(player => player.stop(true));
+}
+function route()
+{
+  let viewName = location.hash.replace("#", "");
+  if (!VIEWS.includes(viewName))
+  {
+    viewName = "today";
+  }
+  stopAllPlayers();
+  for (const name of VIEWS)
+  {
+    document.getElementById("v-" + name).classList.toggle("hide", name !== viewName);
+  }
+  document.querySelectorAll("#nav a").forEach(link =>
+  {
+    if (link.getAttribute("href") === "#" + viewName)
+    {
+      link.setAttribute("aria-current", "page");
+      const navElement = document.getElementById("nav");
+      navElement.scrollLeft = link.offsetLeft - navElement.clientWidth / 2 + link.offsetWidth / 2;
+    }
+    else
+    {
+      link.removeAttribute("aria-current");
+    }
+  });
+  activeView = viewName;
+  if (viewName === "theory")
+  {
+    if (!quizCurrent)
+    {
+      newQuestion();
+    }
+  }
+  if (viewName === "keyboard")
+  {
+    freeKeyboard.lastReveal = 60;
+  }
+  requestAnimationFrame(revealVisibleKeyboards);
+}
+let activeView = "today";
+window.addEventListener("hashchange", () =>
+{
+  route();
+  window.scrollTo(0, 0);
+});
+
+function openItem(kind, id)
+{
+  if (kind === "song")
+  {
+    selectSong(id);
+    location.hash = "songs";
+  }
+  else if (kind === "ex")
+  {
+    selectExercise(id);
+    location.hash = "hands";
+  }
+  else if (kind === "lesson")
+  {
+    selectLesson(id);
+    location.hash = "theory";
+  }
+  else if (kind === "quiz")
+  {
+    location.hash = "theory";
+  }
+  else if (kind === "chord")
+  {
+    location.hash = "chords";
+    const target = document.getElementById("prog-" + id);
+    if (target)
+    {
+      setTimeout(() => target.scrollIntoView({behavior:"smooth", block:"center"}), 80);
+    }
+  }
+  else if (kind === "metro")
+  {
+    location.hash = "keyboard";
+  }
+}
+
+const todayKeyboard = makeKeyboard(document.getElementById("tKb"), "C3", "C6");
+let todayState = "idle";
+const todayPlayer = makePlayer(todayKeyboard, null, newState =>
+{
+  todayState = newState;
+  document.getElementById("tPlay").textContent = newState === "playing" ? "Stop" : "Play it";
+  document.getElementById("tFollow").textContent = newState === "following" ? "Stop" : "Follow me";
+  if (newState === "finished")
+  {
+    document.getElementById("tKbInfo").textContent = "Nice! You played the whole thing.";
+  }
+});
+players.push(todayPlayer);
+let todayItem = null;
+let blockTimers = {};
+let runningBlock = null;
+
+function itemFor(kind, id)
+{
+  if (kind === "song")
+  {
+    return SONGS.find(song => song.id === id);
+  }
+  if (kind === "ex")
+  {
+    return EXERCISES.find(exercise => exercise.id === id);
+  }
+  if (kind === "lesson")
+  {
+    return LESSONS.find(lesson => lesson.id === id);
+  }
+  if (kind === "chord")
+  {
+    return PROGRESSIONS.find(progression => progression.id === id);
+  }
+  return null;
+}
+function blockLabel(kind, id)
+{
+  if (kind === "quiz")
+  {
+    return "Name that note, treble clef";
+  }
+  if (kind === "metro")
+  {
+    return "Play C major scale with the metronome at " + id + " bpm";
+  }
+  const item = itemFor(kind, id);
+  return item ? item.title : id;
+}
+function renderToday()
+{
+  const [weekIndex, dayIndex] = currentDay();
+  const week = WEEKS[weekIndex];
+  const dayKey = "w" + weekIndex + "d" + dayIndex;
+  document.getElementById("tWeekTag").textContent = "Week " + (weekIndex + 1) + " · Day " + (dayIndex + 1) + (state.done[dayKey] ? " · done" : "");
+  document.getElementById("tTitle").textContent = week.title;
+  document.getElementById("tGoal").textContent = week.goal;
+  document.getElementById("tTip").textContent = DAY_TIPS[dayIndex];
+  let blocks = week.blocks;
+  if (dayIndex === 6)
+  {
+    blocks = [["Warm-up", week.blocks[0][1], week.blocks[0][2], 5], ["Free play", "free", "", 10]];
+  }
+  document.getElementById("tBlocks").innerHTML = blocks.map((block, blockIndex) =>
+  {
+    const [label, kind, id, minutes] = block;
+    const remaining = blockTimers[blockIndex] !== undefined ? blockTimers[blockIndex] : minutes * 60;
+    const isDone = remaining <= 0;
+    const desc = kind === "free" ? "Improvise with the chords C, F, G and Am" : blockLabel(kind, id);
+    const openButton = kind === "free" ? "" : '<button data-open="' + blockIndex + '" aria-label="Open ' + desc + '">Open</button>';
+    return '<div class="blk' + (isDone ? ' done' : '') + '"><div class="min">' + minutes + '<small>min</small></div><div><b>' + label + '</b><span class="muted" style="font-size:14px">' + desc + '</span></div><div class="row" style="gap:6px;justify-content:end"><span class="tm" id="bt' + blockIndex + '">' + formatTime(remaining) + '</span><button class="' + (runningBlock === blockIndex ? 'sun' : '') + '" data-timer="' + blockIndex + '">' + (runningBlock === blockIndex ? 'Pause' : isDone ? 'Again' : 'Start') + '</button>' + openButton + '</div></div>';
+  }).join("");
+  document.getElementById("tBlocks").querySelectorAll("[data-open]").forEach(button =>
+  {
+    button.addEventListener("click", () =>
+    {
+      const block = blocks[parseInt(button.dataset.open, 10)];
+      openItem(block[1], block[2]);
+    });
+  });
+  document.getElementById("tBlocks").querySelectorAll("[data-timer]").forEach(button =>
+  {
+    button.addEventListener("click", () => toggleBlockTimer(parseInt(button.dataset.timer, 10), blocks));
+  });
+  const firstPlayable = blocks.find(block => block[1] === "ex" || block[1] === "song");
+  todayItem = firstPlayable ? itemFor(firstPlayable[1], firstPlayable[2]) : null;
+  document.getElementById("tKbTitle").textContent = todayItem ? todayItem.title : "Free play";
+  todayKeyboard.clear();
+  if (todayItem)
+  {
+    const firstStep = parseSequence(todayItem.seq).find(step => !step.bar && step.notes.length);
+    if (firstStep)
+    {
+      todayKeyboard.mark(firstStep.notes, "on", firstStep.fingers);
+      setTimeout(() => todayKeyboard.reveal(firstStep.notes[0]), 50);
+    }
+  }
+  document.getElementById("tDone").textContent = state.done[dayKey] ? "Done ✓ Undo" : "Mark today as done";
+}
+function formatTime(totalSeconds)
+{
+  const safeSeconds = Math.max(0, Math.round(totalSeconds));
+  return Math.floor(safeSeconds / 60) + ":" + String(safeSeconds % 60).padStart(2, "0");
+}
+let blockInterval = null;
+function toggleBlockTimer(blockIndex, blocks)
+{
+  if (runningBlock === blockIndex)
+  {
+    clearInterval(blockInterval);
+    blockInterval = null;
+    runningBlock = null;
+    renderToday();
+    return;
+  }
+  clearInterval(blockInterval);
+  runningBlock = blockIndex;
+  if (blockTimers[blockIndex] === undefined || blockTimers[blockIndex] <= 0)
+  {
+    blockTimers[blockIndex] = blocks[blockIndex][3] * 60;
+  }
+  getAudio();
+  blockInterval = setInterval(() =>
+  {
+    blockTimers[blockIndex] -= 1;
+    state.minutes += 1 / 60;
+    const label = document.getElementById("bt" + blockIndex);
+    if (label)
+    {
+      label.textContent = formatTime(blockTimers[blockIndex]);
+    }
+    if (Math.round(state.minutes * 60) % 30 === 0)
+    {
+      save();
+    }
+    if (blockTimers[blockIndex] <= 0)
+    {
+      clearInterval(blockInterval);
+      blockInterval = null;
+      runningBlock = null;
+      [60, 64, 67, 72].forEach((midiNumber, index) => setTimeout(() => playTone(midiNumber, 0.5, 0.3), index * 140));
+      document.getElementById("tMsg").textContent = blockIndex < blocks.length - 1 ? "Block done. On to the next one." : "Session complete. Mark today as done!";
+      save();
+      renderToday();
+    }
+  }, 1000);
+  renderToday();
+}
+document.getElementById("tPlay").addEventListener("click", () =>
+{
+  if (!todayItem)
+  {
+    return;
+  }
+  if (todayState === "playing")
+  {
+    todayPlayer.stop();
+    return;
+  }
+  todayPlayer.play(parseSequence(todayItem.seq), todayItem.bpm);
+});
+document.getElementById("tFollow").addEventListener("click", () =>
+{
+  if (!todayItem)
+  {
+    return;
+  }
+  if (todayState === "following")
+  {
+    todayPlayer.stop();
+    return;
+  }
+  document.getElementById("tKbInfo").textContent = micOn ? "Play the yellow key on your synth. The app is listening." : "Tap the yellow key, or turn on Listen to my keyboard and play it on your synth.";
+  todayPlayer.follow(parseSequence(todayItem.seq));
+});
+document.getElementById("tDone").addEventListener("click", () =>
+{
+  const [weekIndex, dayIndex] = currentDay();
+  const dayKey = "w" + weekIndex + "d" + dayIndex;
+  if (state.done[dayKey])
+  {
+    delete state.done[dayKey];
+    document.getElementById("tMsg").textContent = "Marked as not done.";
+  }
+  else
+  {
+    state.done[dayKey] = localDateString();
+    const today = localDateString();
+    if (!state.days.includes(today))
+    {
+      state.days.push(today);
+    }
+    state.selWeek = null;
+    state.selDay = null;
+    blockTimers = {};
+    document.getElementById("tMsg").textContent = "Great work! See you tomorrow.";
+    [60, 64, 67, 72, 76, 79, 84].forEach((midiNumber, index) => setTimeout(() => playTone(midiNumber, 0.3, 0.22), index * 90));
+  }
+  save();
+  renderToday();
+  renderPlan();
+});
+document.getElementById("tAway").addEventListener("click", () =>
+{
+  setTimeout(() => document.querySelector(".away").scrollIntoView({behavior:"smooth"}), 120);
+});
+document.getElementById("tSkip").addEventListener("click", () =>
+{
+  location.hash = "plan";
+});
+
+function renderPlan()
+{
+  const [currentWeek, currentDayIndex] = currentDay();
+  document.getElementById("planGrid").innerHTML = WEEKS.map((week, weekIndex) =>
+  {
+    const songs = week.blocks.filter(block => block[1] === "song").map(block => itemFor("song", block[2]).title);
+    const extra = week.blocks.filter(block => block[1] !== "song").map(block => blockLabel(block[1], block[2]));
+    const dayButtons = [0,1,2,3,4,5,6].map(dayIndex =>
+    {
+      const dayKey = "w" + weekIndex + "d" + dayIndex;
+      const classes = (state.done[dayKey] ? "d" : "") + (weekIndex === currentWeek && dayIndex === currentDayIndex ? " cur" : "");
+      return '<button class="' + classes + '" data-w="' + weekIndex + '" data-d="' + dayIndex + '" aria-label="Week ' + (weekIndex + 1) + ' day ' + (dayIndex + 1) + (state.done[dayKey] ? ', done' : '') + '">' + (dayIndex === 6 ? "R" : dayIndex + 1) + '</button>';
+    }).join("");
+    return '<div class="card wkcard"><span class="tag">Week ' + (weekIndex + 1) + '</span><h3>' + week.title + '</h3><div class="muted" style="font-size:15px">' + week.goal + '</div><ul>' + extra.map(text => '<li>' + text + '</li>').join("") + songs.map(text => '<li><b>Song:</b> ' + text + '</li>').join("") + '</ul><div class="days">' + dayButtons + '</div></div>';
+  }).join("");
+  document.getElementById("planGrid").querySelectorAll("[data-w]").forEach(button =>
+  {
+    button.addEventListener("click", () =>
+    {
+      state.selWeek = parseInt(button.dataset.w, 10);
+      state.selDay = parseInt(button.dataset.d, 10);
+      blockTimers = {};
+      save();
+      renderToday();
+      location.hash = "today";
+    });
+  });
+}
+
+function makeLibrary(listId, cardId, items, metaFn, bodyFn)
+{
+  const listElement = document.getElementById(listId);
+  const cardElement = document.getElementById(cardId);
+  let selectedId = items[0].id;
+  listElement.innerHTML = items.map(item => '<button data-id="' + item.id + '" aria-pressed="false"><span>' + item.title + '</span><small>' + metaFn(item) + '</small></button>').join("");
+  listElement.querySelectorAll("button").forEach(button =>
+  {
+    button.addEventListener("click", () => select(button.dataset.id));
+  });
+  function select(id)
+  {
+    selectedId = id;
+    listElement.querySelectorAll("button").forEach(button => button.setAttribute("aria-pressed", String(button.dataset.id === id)));
+    bodyFn(cardElement, items.find(item => item.id === id));
+  }
+  return select;
+}
+
+function practiceCard(cardElement, item, subtitle)
+{
+  stopAllPlayers();
+  const steps = parseSequence(item.seq);
+  cardElement.innerHTML = '<span class="tag">' + subtitle + '</span><h3 style="margin:10px 0 4px;font-size:24px">' + item.title + '</h3><p class="muted" style="margin:0">' + (item.tip || item.hand) + '</p>' + (item.chords ? '<p style="margin:8px 0 0;font-size:15px"><b>Left hand chords:</b> ' + item.chords + '</p>' : '') + '<div class="ctrl"><button class="sun" data-act="play">Play it</button><button data-act="follow">Follow me</button><label for="tempo-' + item.id + '">Tempo</label><input type="range" id="tempo-' + item.id + '" min="40" max="160" step="1" value="' + item.bpm + '"><span data-act="bpm" style="font-weight:700">' + item.bpm + ' bpm</span></div><div class="kbbox"><div data-act="kb"></div></div><div class="seq" data-act="seq">' + sequenceChips(steps) + '</div><p class="muted" data-act="msg" aria-live="polite" style="margin:10px 0 0;font-size:14px"></p>';
+  const keyboard = makeKeyboard(cardElement.querySelector('[data-act="kb"]'), "C3", "C6");
+  const playButton = cardElement.querySelector('[data-act="play"]');
+  const followButton = cardElement.querySelector('[data-act="follow"]');
+  const tempoInput = cardElement.querySelector("input");
+  const message = cardElement.querySelector('[data-act="msg"]');
+  let playerState = "idle";
+  const player = makePlayer(keyboard, cardElement.querySelector('[data-act="seq"]'), newState =>
+  {
+    playerState = newState;
+    playButton.textContent = newState === "playing" ? "Stop" : "Play it";
+    followButton.textContent = newState === "following" ? "Stop" : "Follow me";
+    if (newState === "finished")
+    {
+      message.textContent = "Brilliant, you played it all the way through!";
+    }
+  });
+  players.splice(0, players.length, todayPlayer, player);
+  tempoInput.addEventListener("input", () =>
+  {
+    cardElement.querySelector('[data-act="bpm"]').textContent = tempoInput.value + " bpm";
+  });
+  playButton.addEventListener("click", () =>
+  {
+    if (playerState === "playing")
+    {
+      player.stop();
+      return;
+    }
+    message.textContent = "";
+    player.play(steps, parseInt(tempoInput.value, 10));
+  });
+  followButton.addEventListener("click", () =>
+  {
+    if (playerState === "following")
+    {
+      player.stop();
+      return;
+    }
+    message.textContent = micOn ? "Play the yellow key on your synth." : "Tap the yellow key, or turn on Listen to my keyboard at the top.";
+    player.follow(steps);
+  });
+  const firstStep = steps.find(step => !step.bar && step.notes.length);
+  if (firstStep)
+  {
+    keyboard.mark(firstStep.notes, "on", firstStep.fingers);
+    setTimeout(() => keyboard.reveal(firstStep.notes[0]), 30);
+  }
+}
+
+const levelNames = ["", "Easy", "Easy+", "Medium", "Harder"];
+const selectSong = makeLibrary("songList", "songCard", SONGS, song => levelNames[song.level], (cardElement, song) => practiceCard(cardElement, song, levelNames[song.level]));
+const selectExercise = makeLibrary("exList", "exCard", EXERCISES, exercise => exercise.tag, (cardElement, exercise) => practiceCard(cardElement, exercise, exercise.tag));
+
+let chordRoot = 0;
+let chordTypeId = "maj";
+const chordKeyboard = makeKeyboard(document.getElementById("chKb"), "C3", "C6");
+document.getElementById("roots").innerHTML = NOTE_NAMES.map((name, index) => '<button data-r="' + index + '" aria-pressed="' + (index === 0) + '">' + name + '</button>').join("");
+document.getElementById("types").innerHTML = CHORD_TYPES.map(type => '<button data-t="' + type.id + '" aria-pressed="' + (type.id === "maj") + '">' + type.label + '</button>').join("");
+document.getElementById("roots").addEventListener("click", event =>
+{
+  const button = event.target.closest("[data-r]");
+  if (button)
+  {
+    chordRoot = parseInt(button.dataset.r, 10);
+    document.querySelectorAll("#roots button").forEach(item => item.setAttribute("aria-pressed", String(item === button)));
+    renderChord(true);
+  }
+});
+document.getElementById("types").addEventListener("click", event =>
+{
+  const button = event.target.closest("[data-t]");
+  if (button)
+  {
+    chordTypeId = button.dataset.t;
+    document.querySelectorAll("#types button").forEach(item => item.setAttribute("aria-pressed", String(item === button)));
+    renderChord(true);
+  }
+});
+document.getElementById("chInv").addEventListener("change", () => renderChord(true));
+document.getElementById("chHand").addEventListener("change", () => renderChord(true));
+function chordNotes(rootPc, typeId, inversion, baseMidi)
+{
+  const type = CHORD_TYPES.find(item => item.id === typeId);
+  let notes = type.intervals.map(interval => baseMidi + rootPc + interval);
+  for (let step = 0; step < inversion; step++)
+  {
+    const lowest = notes.shift();
+    notes.push(lowest + 12);
+  }
+  return notes;
+}
+function chordFingers(noteCount, hand)
+{
+  if (noteCount === 4)
+  {
+    return hand === "r" ? [1,2,3,5] : [5,3,2,1];
+  }
+  return hand === "r" ? [1,3,5] : [5,3,1];
+}
+function currentChord()
+{
+  const inversion = parseInt(document.getElementById("chInv").value, 10);
+  const hand = document.getElementById("chHand").value;
+  const base = hand === "r" ? 60 : 48;
+  return {notes:chordNotes(chordRoot, chordTypeId, inversion, base), hand:hand};
+}
+function renderChord(withSound)
+{
+  const type = CHORD_TYPES.find(item => item.id === chordTypeId);
+  const chord = currentChord();
+  document.getElementById("chName").textContent = NOTE_NAMES[chordRoot] + type.suffix;
+  document.getElementById("chNotes").textContent = "Notes: " + chord.notes.map(midiNumber => NOTE_NAMES[midiNumber % 12]).join(" – ");
+  document.getElementById("chRecipe").textContent = type.recipe;
+  chordKeyboard.clear();
+  chordKeyboard.mark(chord.notes, "on", chordFingers(chord.notes.length, chord.hand));
+  chordKeyboard.reveal(chord.notes[1]);
+  if (withSound)
+  {
+    chord.notes.forEach(midiNumber => playTone(midiNumber, 1, 0.22));
+  }
+}
+document.getElementById("chBlock").addEventListener("click", () =>
+{
+  currentChord().notes.forEach(midiNumber => playTone(midiNumber, 1.2, 0.22));
+});
+document.getElementById("chArp").addEventListener("click", () =>
+{
+  const notes = currentChord().notes;
+  notes.concat([notes[0] + 12]).forEach((midiNumber, index) => setTimeout(() =>
+  {
+    playTone(midiNumber, 0.5, 0.3);
+    chordKeyboard.flash(midiNumber);
+  }, index * 220));
+});
+let progressionTimers = [];
+document.getElementById("progs").innerHTML = PROGRESSIONS.map(progression => '<div class="card" id="prog-' + progression.id + '"><h3>' + progression.title + '</h3><p class="muted" style="margin:6px 0 0;font-size:15px">' + progression.note + '</p><div class="prog">' + progression.chords.map((chord, index) => '<span data-ci="' + index + '">' + chord[0] + CHORD_TYPES.find(type => type.id === chord[1]).suffix + '<small>' + chord[2] + '</small></span>').join("") + '</div><div class="row" style="margin-top:12px"><button class="sun" data-prog="' + progression.id + '">Play</button><button data-show="' + progression.id + '">Show first chord</button></div></div>').join("");
+document.getElementById("progs").addEventListener("click", event =>
+{
+  const playButton = event.target.closest("[data-prog]");
+  const showButton = event.target.closest("[data-show]");
+  const target = playButton || showButton;
+  if (!target)
+  {
+    return;
+  }
+  const progression = PROGRESSIONS.find(item => item.id === (playButton ? playButton.dataset.prog : showButton.dataset.show));
+  const card = document.getElementById("prog-" + progression.id);
+  progressionTimers.forEach(clearTimeout);
+  progressionTimers = [];
+  card.parentElement.querySelectorAll(".prog span").forEach(span => span.classList.remove("now"));
+  const chordsToPlay = showButton ? progression.chords.slice(0, 1) : progression.chords;
+  chordsToPlay.forEach((chord, index) =>
+  {
+    progressionTimers.push(setTimeout(() =>
+    {
+      const rootPc = NOTE_NAMES.indexOf(chord[0]);
+      const notes = chordNotes(rootPc, chord[1], chord[3] || 0, 60);
+      const bassNote = 36 + rootPc;
+      chordKeyboard.clear();
+      chordKeyboard.mark(notes, "on", chordFingers(notes.length, "r"));
+      chordKeyboard.mark([bassNote + 12], "on2", [5]);
+      chordKeyboard.reveal(bassNote + 12);
+      notes.forEach(midiNumber => playTone(midiNumber, 1.4, 0.18));
+      playTone(bassNote, 1.6, 0.25);
+      card.querySelectorAll(".prog span").forEach(span => span.classList.toggle("now", parseInt(span.dataset.ci, 10) === index));
+      document.getElementById("chName").textContent = chord[0] + CHORD_TYPES.find(type => type.id === chord[1]).suffix;
+      document.getElementById("chNotes").textContent = "Right hand: yellow keys · Left hand: blue key";
+    }, index * 1700));
+  });
+  progressionTimers.push(setTimeout(() => card.querySelectorAll(".prog span").forEach(span => span.classList.remove("now")), chordsToPlay.length * 1700 + 300));
+  if (window.innerWidth < 900)
+  {
+    document.getElementById("chKb").scrollIntoView({behavior:"smooth", block:"center"});
+  }
+});
+
+function diatonicNumber(midiNumber)
+{
+  const octave = Math.floor(midiNumber / 12) - 1;
+  const pitchClass = midiNumber % 12;
+  const letterOrder = [0,0,1,1,2,3,3,4,4,5,5,6];
+  return octave * 7 + letterOrder[pitchClass];
+}
+function staffSvg(notesToDraw, clef, options)
+{
+  const settings = options || {};
+  const lineGap = 14;
+  const bottomY = 130;
+  const left = 20;
+  const right = 500;
+  const bottomLine = clef === "t" ? 30 : 18;
+  let svg = "";
+  for (let lineIndex = 0; lineIndex < 5; lineIndex++)
+  {
+    const y = bottomY - lineIndex * lineGap;
+    svg += '<line x1="' + left + '" x2="' + right + '" y1="' + y + '" y2="' + y + '" stroke="currentColor" stroke-width="1.6"/>';
+  }
+  if (clef === "t")
+  {
+    svg += '<text x="' + (left + 4) + '" y="' + (bottomY + 8) + '" font-family="Noto Music" font-size="92" fill="currentColor">𝄞</text>';
+  }
+  else
+  {
+    svg += '<text x="' + (left + 6) + '" y="' + (bottomY - 22) + '" font-family="Noto Music" font-size="60" fill="currentColor">𝄢</text>';
+  }
+  const startX = settings.startX || 160;
+  const spacing = settings.spacing || 40;
+  notesToDraw.forEach((note, index) =>
+  {
+    const offset = note.d - bottomLine;
+    const y = bottomY - offset * (lineGap / 2);
+    const x = startX + index * spacing;
+    for (let ledger = -2; ledger >= offset; ledger -= 2)
+    {
+      const ledgerY = bottomY - ledger * (lineGap / 2);
+      svg += '<line x1="' + (x - 17) + '" x2="' + (x + 17) + '" y1="' + ledgerY + '" y2="' + ledgerY + '" stroke="currentColor" stroke-width="1.6"/>';
+    }
+    for (let ledger = 10; ledger <= offset; ledger += 2)
+    {
+      const ledgerY = bottomY - ledger * (lineGap / 2);
+      svg += '<line x1="' + (x - 17) + '" x2="' + (x + 17) + '" y1="' + ledgerY + '" y2="' + ledgerY + '" stroke="currentColor" stroke-width="1.6"/>';
+    }
+    const colour = note.colour || "var(--blue)";
+    svg += '<ellipse cx="' + x + '" cy="' + y + '" rx="9.5" ry="7" transform="rotate(-20 ' + x + ' ' + y + ')" fill="' + colour + '"/>';
+    if (note.label)
+    {
+      svg += '<text x="' + x + '" y="' + (bottomY + 48) + '" text-anchor="middle" font-family="Sora" font-weight="700" font-size="15" fill="currentColor">' + note.label + '</text>';
+    }
+  });
+  return svg;
+}
+
+let quizCurrent = null;
+let quizStreak = 0;
+let quizLocked = false;
+const LETTERS = ["C","D","E","F","G","A","B"];
+document.getElementById("qLetters").innerHTML = LETTERS.map(letter => '<button data-l="' + letter + '">' + letter + '</button>').join("");
+function newQuestion()
+{
+  const clefSetting = document.getElementById("qClef").value;
+  const clef = clefSetting === "m" ? (Math.random() < 0.5 ? "t" : "b") : clefSetting;
+  const pool = [];
+  const low = clef === "t" ? 60 : 40;
+  const high = clef === "t" ? 81 : 60;
+  for (let midiNumber = low; midiNumber <= high; midiNumber++)
+  {
+    if (!isBlack(midiNumber))
+    {
+      pool.push(midiNumber);
+    }
+  }
+  let pick = pool[Math.floor(Math.random() * pool.length)];
+  if (quizCurrent && pick === quizCurrent.midi)
+  {
+    pick = pool[(pool.indexOf(pick) + 3) % pool.length];
+  }
+  quizCurrent = {midi:pick, clef:clef};
+  quizLocked = false;
+  document.getElementById("qStaff").innerHTML = staffSvg([{d:diatonicNumber(pick)}], clef, {startX:290});
+  document.getElementById("qMsg").textContent = clef === "t" ? "Treble clef: which note is this?" : "Bass clef: which note is this?";
+  document.getElementById("qMsg").style.color = "var(--ink)";
+  document.querySelectorAll("#qLetters button").forEach(button => button.classList.remove("good", "bad"));
+}
+function answerQuiz(letter, source)
+{
+  if (!quizCurrent || quizLocked)
+  {
+    return;
+  }
+  const correctLetter = NOTE_NAMES[quizCurrent.midi % 12];
+  const button = document.querySelector('#qLetters [data-l="' + letter + '"]');
+  state.quizTotal += 1;
+  if (letter === correctLetter)
+  {
+    quizLocked = true;
+    state.quizRight += 1;
+    quizStreak += 1;
+    if (quizStreak > state.quizBest)
+    {
+      state.quizBest = quizStreak;
+    }
+    if (button)
+    {
+      button.classList.add("good");
+    }
+    document.getElementById("qMsg").textContent = "Yes! It's " + midiToName(quizCurrent.midi) + (source === "mic" ? " (heard on your synth)" : "");
+    document.getElementById("qMsg").style.color = "var(--ok)";
+    if (source !== "mic")
+    {
+      playTone(quizCurrent.midi, 0.6);
+    }
+    document.getElementById("qStaff").innerHTML = staffSvg([{d:diatonicNumber(quizCurrent.midi), colour:"var(--ok)", label:midiToName(quizCurrent.midi)}], quizCurrent.clef, {startX:290});
+    setTimeout(newQuestion, 1100);
+  }
+  else
+  {
+    quizStreak = 0;
+    if (button)
+    {
+      button.classList.add("bad");
+    }
+    document.getElementById("qMsg").textContent = "Not " + letter + ". Count the lines and spaces from a note you know.";
+    document.getElementById("qMsg").style.color = "var(--coral)";
+  }
+  document.getElementById("qStreak").textContent = quizStreak;
+  document.getElementById("qBest").textContent = state.quizBest;
+  document.getElementById("qAcc").textContent = state.quizTotal ? Math.round(state.quizRight / state.quizTotal * 100) + "%" : "–";
+  save();
+}
+document.getElementById("qLetters").addEventListener("click", event =>
+{
+  const button = event.target.closest("[data-l]");
+  if (button)
+  {
+    answerQuiz(button.dataset.l, "tap");
+  }
+});
+document.getElementById("qClef").addEventListener("change", newQuestion);
+noteListeners.add((midiNumber, source) =>
+{
+  if (activeView === "theory" && source === "mic" && !isBlack(midiNumber))
+  {
+    answerQuiz(NOTE_NAMES[midiNumber % 12], "mic");
+  }
+});
+
+function lessonBody(id)
+{
+  const keyboardHolder = '<div class="kbbox"><div class="lesson-kb"></div></div>';
+  const bodies = {
+    keys:{html:'<ul><li>White keys are named <b>C D E F G A B</b>, then it starts again.</li><li>Black keys come in groups of <b>2</b> and <b>3</b>.</li><li><b>C</b> is left of every group of 2. <b>F</b> is left of every group of 3.</li><li><b>Middle C</b> (C4) is the C in the middle of your keyboard.</li></ul>' + keyboardHolder, mark:["C4","C5","F4","F5"]},
+    rhythm:{html:'<ul><li>Fingers are numbered 1 to 5, thumb to pinky, in both hands.</li><li>Notes have lengths counted in beats:</li></ul><div class="rh"><div><i style="width:25%"></i>Quarter note: 1 beat</div><div><i style="width:50%;background:var(--sun)"></i>Half note: 2 beats</div><div><i style="width:75%;background:var(--coral)"></i>Dotted half: 3 beats</div><div><i style="width:100%"></i>Whole note: 4 beats</div><div><i style="width:12.5%;background:var(--sun)"></i>Eighth note: half a beat</div></div>'},
+    treble:{html:'<ul><li>The treble clef is for the right hand.</li><li>Lines from the bottom: <b>E G B D F</b>: "Every Good Boy Does Fine".</li><li>Spaces spell <b>F A C E</b>.</li><li>Middle C sits on a short extra line below the staff.</li></ul><svg class="staff" viewBox="0 0 520 190" role="img" aria-label="Treble staff with lines E G B D F and middle C">' + staffSvg([{d:28,label:"C",colour:"var(--coral)"},{d:30,label:"E"},{d:32,label:"G"},{d:34,label:"B"},{d:36,label:"D"},{d:38,label:"F"},{d:31,label:"F",colour:"var(--sun)"},{d:33,label:"A",colour:"var(--sun)"},{d:35,label:"C",colour:"var(--sun)"},{d:37,label:"E",colour:"var(--sun)"}], "t", {startX:130, spacing:38}) + '</svg>'},
+    bass:{html:'<ul><li>The bass clef is for the left hand.</li><li>Lines from the bottom: <b>G B D F A</b>: "Good Boys Do Fine Always".</li><li>Spaces: <b>A C E G</b>: "All Cows Eat Grass".</li><li>Middle C sits on a short extra line above the staff.</li></ul><svg class="staff" viewBox="0 0 520 190" role="img" aria-label="Bass staff with lines G B D F A and middle C">' + staffSvg([{d:18,label:"G"},{d:20,label:"B"},{d:22,label:"D"},{d:24,label:"F"},{d:26,label:"A"},{d:19,label:"A",colour:"var(--sun)"},{d:21,label:"C",colour:"var(--sun)"},{d:23,label:"E",colour:"var(--sun)"},{d:25,label:"G",colour:"var(--sun)"},{d:28,label:"C",colour:"var(--coral)"}], "b", {startX:130, spacing:38}) + '</svg>'},
+    steps:{html:'<ul><li>A <b>half step</b> is the very next key, black or white.</li><li>A <b>whole step</b> is two half steps.</li><li>Every major scale follows <b>W W H W W W H</b>.</li><li>C major uses only white keys because the half steps fall on E–F and B–C.</li></ul>' + keyboardHolder, mark:["C4","D4","E4","F4","G4","A4","B4","C5"]},
+    triads:{html:'<ul><li>A chord of 3 notes is a <b>triad</b>: root, 3rd and 5th.</li><li><b>Major</b>: 4 half steps, then 3. Happy.</li><li><b>Minor</b>: 3 half steps, then 4. Sad.</li><li>Try C major then C minor: only the middle note moves.</li></ul>' + keyboardHolder, mark:["C4","E4","G4"], mark2:["Eb4"]},
+    time:{html:'<ul><li>The top number says how many beats are in a bar: <b>4/4</b> has 4, <b>3/4</b> has 3.</li><li>The bottom number 4 means a quarter note gets one beat.</li><li>A <b>rest</b> is silence with a length, just like a note.</li><li>Always count out loud: "1 2 3 4".</li></ul><div class="rh"><div><i style="width:25%"></i>1</div><div><i style="width:25%"></i>2</div><div><i style="width:25%"></i>3</div><div><i style="width:25%"></i>4</div></div>'},
+    sharps:{html:'<ul><li><b>Sharp (#)</b>: one half step up. <b>Flat (b)</b>: one half step down.</li><li>Each black key has two names: C# is the same key as Db.</li><li>A <b>key signature</b> at the start of a line tells you which notes are always sharp or flat.</li><li>G major has one sharp: F#. F major has one flat: Bb.</li></ul>' + keyboardHolder, mark:["F#4"], mark2:["Bb4"]},
+    inversions:{html:'<ul><li>An inversion uses the same notes in a different order.</li><li><b>Root position</b>: C E G. <b>1st inversion</b>: E G C. <b>2nd inversion</b>: G C E.</li><li>Use inversions so your hand moves as little as possible between chords.</li><li>Try them on the Chords page with the Position menu.</li></ul>' + keyboardHolder, mark:["E4","G4","C5"]},
+    waltz:{html:'<ul><li>3/4 means 3 beats per bar: <b>ONE</b> two three.</li><li>A waltz left hand plays the bass note on beat 1 and the chord on beats 2 and 3.</li><li>Broken chords and Alberti bass make a simple song sound full.</li></ul><div class="rh"><div><i style="width:33%;background:var(--coral)"></i>1: bass note</div><div><i style="width:33%"></i>2: chord</div><div><i style="width:33%"></i>3: chord</div></div>'},
+    dynamics:{html:'<ul><li><b>p</b> (piano) means soft. <b>f</b> (forte) means loud. <b>mp</b> and <b>mf</b> are in between.</li><li>Your keyboard plays louder when you press harder, if touch response is on.</li><li>An <b>interval</b> is the distance between two notes: a 2nd, 3rd, 4th, 5th and so on.</li><li>C to E is a 3rd. C to G is a 5th. C to C is an octave.</li></ul>' + keyboardHolder, mark:["C4","G4"], mark2:["E4"]},
+    circle:{html:'<ul><li>Go up a 5th from C and you reach G, then D, then A…</li><li>Each step clockwise adds one sharp. Each step counterclockwise adds one flat.</li><li>Neighbours on the circle sound good together. C, F and G are neighbours.</li></ul><svg viewBox="0 0 360 360" style="width:100%;max-width:360px" role="img" aria-label="Circle of fifths">' + circleSvg() + '</svg>'}
+  };
+  return bodies[id];
+}
+function circleSvg()
+{
+  const majors = ["C","G","D","A","E","B","F#","Db","Ab","Eb","Bb","F"];
+  const minors = ["Am","Em","Bm","F#m","C#m","G#m","D#m","Bbm","Fm","Cm","Gm","Dm"];
+  let svg = '<circle cx="180" cy="180" r="170" fill="var(--blue)"/><circle cx="180" cy="180" r="105" fill="var(--sun)"/><circle cx="180" cy="180" r="55" fill="var(--card)"/>';
+  majors.forEach((name, index) =>
+  {
+    const angle = (index * 30 - 90) * Math.PI / 180;
+    svg += '<text x="' + (180 + Math.cos(angle) * 138).toFixed(1) + '" y="' + (186 + Math.sin(angle) * 138).toFixed(1) + '" text-anchor="middle" font-family="Sora" font-weight="800" font-size="20" fill="#fff">' + name + '</text>';
+    svg += '<text x="' + (180 + Math.cos(angle) * 80).toFixed(1) + '" y="' + (184 + Math.sin(angle) * 80).toFixed(1) + '" text-anchor="middle" font-family="Sora" font-weight="700" font-size="13" fill="#3b2a00">' + minors[index] + '</text>';
+  });
+  svg += '<text x="180" y="186" text-anchor="middle" font-family="Sora" font-weight="800" font-size="15" fill="currentColor">5ths</text>';
+  return svg;
+}
+const selectLesson = makeLibrary("lesList", "lesCard", LESSONS, lesson => "Week " + lesson.week, (cardElement, lesson) =>
+{
+  const body = lessonBody(lesson.id);
+  cardElement.innerHTML = '<span class="tag">Week ' + lesson.week + '</span><h3 style="font-size:24px">' + lesson.title + '</h3>' + body.html;
+  const holder = cardElement.querySelector(".lesson-kb");
+  if (holder)
+  {
+    const lessonKeyboard = makeKeyboard(holder, "C4", "C6", {keyWidth:40});
+    if (body.mark)
+    {
+      lessonKeyboard.mark(body.mark.map(noteToMidi), "on");
+    }
+    if (body.mark2)
+    {
+      lessonKeyboard.mark(body.mark2.map(noteToMidi), "on2");
+    }
+  }
+});
+
+const freeKeyboard = makeKeyboard(document.getElementById("kKb"), "C2", "C7", {keyWidth:40});
+let labelsOn = true;
+document.getElementById("kLbl").addEventListener("click", () =>
+{
+  labelsOn = !labelsOn;
+  freeKeyboard.setLabels(labelsOn);
+  document.getElementById("kLbl").setAttribute("aria-pressed", String(labelsOn));
+  document.getElementById("kLbl").textContent = labelsOn ? "Note names on" : "Note names off";
+});
+let computerOctave = 4;
+const KEY_MAP = {a:0,w:1,s:2,e:3,d:4,f:5,t:6,g:7,y:8,h:9,u:10,j:11,k:12};
+const heldKeys = new Set();
+window.addEventListener("keydown", event =>
+{
+  if (event.target.closest("input,select,textarea") || event.metaKey || event.ctrlKey || event.altKey)
+  {
+    return;
+  }
+  const key = event.key.toLowerCase();
+  if (key === "z" || key === "x")
+  {
+    computerOctave = Math.min(6, Math.max(2, computerOctave + (key === "x" ? 1 : -1)));
+    document.getElementById("kOct").textContent = "Computer keys: octave " + computerOctave;
+    return;
+  }
+  if (KEY_MAP[key] === undefined || heldKeys.has(key))
+  {
+    return;
+  }
+  heldKeys.add(key);
+  const midiNumber = 12 * (computerOctave + 1) + KEY_MAP[key];
+  playTone(midiNumber, 0.6);
+  [freeKeyboard, todayKeyboard, chordKeyboard].forEach(keyboard => keyboard.flash(midiNumber));
+  document.querySelectorAll(".view:not(.hide) .kb").forEach(board =>
+  {
+    const keyElement = board.querySelector('[data-m="' + midiNumber + '"]');
+    if (keyElement)
+    {
+      keyElement.classList.add("hit");
+      setTimeout(() => keyElement.classList.remove("hit"), 260);
+    }
+  });
+  emitNote(midiNumber, "key");
+  if (activeView === "theory" && !isBlack(midiNumber))
+  {
+    answerQuiz(NOTE_NAMES[midiNumber % 12], "key");
+  }
+});
+window.addEventListener("keyup", event => heldKeys.delete(event.key.toLowerCase()));
+noteListeners.add(midiNumber =>
+{
+  document.getElementById("kLast").textContent = "Last note: " + midiToName(midiNumber);
+});
+
+let metronomeTimer = null;
+let metronomeBeat = 0;
+const metronomeRange = document.getElementById("mRange");
+const metronomeBeats = document.getElementById("mBeats");
+function drawDots()
+{
+  const beats = parseInt(metronomeBeats.value, 10);
+  document.getElementById("mDots").innerHTML = Array.from({length:beats}, (unused, index) => '<span style="width:22px;height:22px;border-radius:50%;background:' + (metronomeTimer && index === (metronomeBeat - 1 + beats) % beats ? (index === 0 ? "var(--coral)" : "var(--sun)") : "var(--soft)") + '"></span>').join("");
+}
+function tick()
+{
+  const beats = parseInt(metronomeBeats.value, 10);
+  playClick(metronomeBeat % beats === 0);
+  metronomeBeat = (metronomeBeat + 1) % beats;
+  drawDots();
+  metronomeTimer = setTimeout(tick, 60000 / parseInt(metronomeRange.value, 10));
+}
+metronomeRange.addEventListener("input", () =>
+{
+  document.getElementById("mBpm").textContent = metronomeRange.value;
+});
+metronomeBeats.addEventListener("change", drawDots);
+document.getElementById("mGo").addEventListener("click", () =>
+{
+  if (metronomeTimer)
+  {
+    clearTimeout(metronomeTimer);
+    metronomeTimer = null;
+    document.getElementById("mGo").textContent = "Start";
+    drawDots();
+    return;
+  }
+  metronomeBeat = 0;
+  document.getElementById("mGo").textContent = "Stop";
+  tick();
+});
+drawDots();
+
+let micOn = false;
+let micStream = null;
+let micAnalyser = null;
+let micBuffer = null;
+let micFrame = null;
+let lastHeard = null;
+let stableCount = 0;
+let lastEmitted = null;
+let silenceFrames = 0;
+function detectPitch(buffer, sampleRate)
+{
+  let sumSquares = 0;
+  for (let index = 0; index < buffer.length; index++)
+  {
+    sumSquares += buffer[index] * buffer[index];
+  }
+  const rms = Math.sqrt(sumSquares / buffer.length);
+  if (rms < 0.012)
+  {
+    return -1;
+  }
+  let start = 0;
+  let end = buffer.length - 1;
+  const threshold = 0.2;
+  for (let index = 0; index < buffer.length / 2; index++)
+  {
+    if (Math.abs(buffer[index]) < threshold)
+    {
+      start = index;
+      break;
+    }
+  }
+  for (let index = 1; index < buffer.length / 2; index++)
+  {
+    if (Math.abs(buffer[buffer.length - index]) < threshold)
+    {
+      end = buffer.length - index;
+      break;
+    }
+  }
+  const trimmed = buffer.slice(start, end);
+  const size = trimmed.length;
+  const correlation = new Float32Array(size);
+  for (let lag = 0; lag < size; lag++)
+  {
+    let total = 0;
+    for (let index = 0; index < size - lag; index++)
+    {
+      total += trimmed[index] * trimmed[index + lag];
+    }
+    correlation[lag] = total;
+  }
+  let dip = 0;
+  while (dip < size - 1 && correlation[dip] > correlation[dip + 1])
+  {
+    dip++;
+  }
+  let bestValue = -1;
+  let bestLag = -1;
+  for (let lag = dip; lag < size; lag++)
+  {
+    if (correlation[lag] > bestValue)
+    {
+      bestValue = correlation[lag];
+      bestLag = lag;
+    }
+  }
+  if (bestLag <= 0 || bestLag >= size - 1)
+  {
+    return -1;
+  }
+  const before = correlation[bestLag - 1];
+  const at = correlation[bestLag];
+  const after = correlation[bestLag + 1];
+  const curveA = (before + after - 2 * at) / 2;
+  const curveB = (after - before) / 2;
+  const refinedLag = curveA ? bestLag - curveB / (2 * curveA) : bestLag;
+  return sampleRate / refinedLag;
+}
+function micLoop()
+{
+  micAnalyser.getFloatTimeDomainData(micBuffer);
+  const frequency = detectPitch(micBuffer, audioContext.sampleRate);
+  const heardLabel = document.getElementById("heard");
+  if (frequency > 60 && frequency < 2200)
+  {
+    silenceFrames = 0;
+    const midiNumber = Math.round(69 + 12 * Math.log2(frequency / 440));
+    if (midiNumber === lastHeard)
+    {
+      stableCount++;
+    }
+    else
+    {
+      lastHeard = midiNumber;
+      stableCount = 1;
+    }
+    if (stableCount === 3 && midiNumber !== lastEmitted)
+    {
+      lastEmitted = midiNumber;
+      heardLabel.textContent = "Heard: " + midiToName(midiNumber);
+      document.querySelectorAll(".view:not(.hide) .kb").forEach(board =>
+      {
+        const keyElement = board.querySelector('[data-m="' + midiNumber + '"]');
+        if (keyElement)
+        {
+          keyElement.classList.add("hit");
+          setTimeout(() => keyElement.classList.remove("hit"), 300);
+        }
+      });
+      emitNote(midiNumber, "mic");
+    }
+  }
+  else
+  {
+    silenceFrames++;
+    if (silenceFrames > 4)
+    {
+      lastEmitted = null;
+      lastHeard = null;
+      stableCount = 0;
+    }
+  }
+  micFrame = requestAnimationFrame(micLoop);
+}
+const micButton = document.getElementById("micBtn");
+micButton.addEventListener("click", async () =>
+{
+  if (micOn)
+  {
+    micOn = false;
+    cancelAnimationFrame(micFrame);
+    if (micStream)
+    {
+      micStream.getTracks().forEach(track => track.stop());
+    }
+    micButton.setAttribute("aria-pressed", "false");
+    micButton.textContent = "Listen to my keyboard";
+    document.getElementById("heard").classList.add("hide");
+    document.getElementById("micInfo").textContent = "Listening is off.";
+    return;
+  }
+  try
+  {
+    const context = getAudio();
+    micStream = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false, noiseSuppression:false, autoGainControl:false}});
+    const source = context.createMediaStreamSource(micStream);
+    micAnalyser = context.createAnalyser();
+    micAnalyser.fftSize = 2048;
+    micBuffer = new Float32Array(micAnalyser.fftSize);
+    source.connect(micAnalyser);
+    micOn = true;
+    micButton.setAttribute("aria-pressed", "true");
+    micButton.textContent = "Listening · tap to stop";
+    document.getElementById("micInfo").textContent = "Play one note at a time on your synth.";
+    const heardLabel = document.getElementById("heard");
+    heardLabel.classList.remove("hide");
+    heardLabel.textContent = "Waiting for a note…";
+    micLoop();
+  }
+  catch (error)
+  {
+    document.getElementById("micInfo").textContent = "The microphone isn't available here. Tap the keys on screen instead.";
+  }
+});
+
+const AWAY = [
+  {name:"Wrist circles", secs:30, beat:false, how:"Arms relaxed. Circle both wrists slowly, 10 times each way."},
+  {name:"Finger taps 1 to 5", secs:60, beat:true, how:"Hands curved on the table. Tap thumb, index, middle, ring, pinky, then back. One tap per beat."},
+  {name:"Finger lifts", secs:60, beat:true, how:"All fingertips on the table. Lift one finger at a time while the others stay down. Finger 4 is the hardest. Take it slowly."},
+  {name:"Pairs", secs:60, beat:true, how:"Tap two fingers together: 1 and 3, 2 and 4, 3 and 5. This builds the shape for chords."},
+  {name:"Thumb under", secs:45, beat:true, how:"Right hand: tap 1, 2, 3, then slide the thumb under your hand and tap again further right. Same move as the C major scale."},
+  {name:"Spider push-ups", secs:30, beat:false, how:"Press your fingertips together in front of your chest, push gently and release, 10 times."},
+  {name:"Clap the rhythm", secs:60, beat:true, how:"Count 1 2 3 4 out loud. Clap on every beat for 4 bars, then on 1 and 3, then twice per beat."},
+  {name:"Two hands, two rhythms", secs:60, beat:true, how:"Left hand taps on 1 and 3. Right hand taps on every beat. Then swap hands. This is hand independence."},
+  {name:"Shake out and stretch", secs:45, beat:false, how:"Shake your hands loose. Spread your fingers wide for 5 seconds, then make a soft fist. Repeat 5 times."}
+];
+document.getElementById("awayGrid").innerHTML = AWAY.map((exercise, index) => '<div class="card ex" id="away' + index + '"><div class="n">' + (index + 1) + '</div><h3>' + exercise.name + '</h3><p class="muted" style="font-size:14px;margin-top:2px">' + exercise.secs + ' seconds</p><p>' + exercise.how + '</p></div>').join("");
+const awayTotal = AWAY.reduce((sum, exercise) => sum + exercise.secs, 0);
+let routineIndex = -1;
+let routineLeft = 0;
+let routineTimer = null;
+let routineBeat = true;
+let routineTicks = 0;
+function routineElapsed()
+{
+  let total = 0;
+  for (let index = 0; index < routineIndex; index++)
+  {
+    total += AWAY[index].secs;
+  }
+  return total + (routineIndex >= 0 ? AWAY[routineIndex].secs - routineLeft : 0);
+}
+function paintRoutine()
+{
+  document.querySelectorAll("#awayGrid .ex").forEach((card, index) => card.classList.toggle("cur", index === routineIndex));
+  if (routineIndex < 0)
+  {
+    document.getElementById("rtTime").textContent = formatTime(awayTotal);
+    return;
+  }
+  const exercise = AWAY[routineIndex];
+  document.getElementById("rtStep").textContent = "Exercise " + (routineIndex + 1) + " of " + AWAY.length;
+  document.getElementById("rtName").textContent = exercise.name;
+  document.getElementById("rtHow").textContent = exercise.how;
+  document.getElementById("rtTime").textContent = formatTime(routineLeft);
+  document.getElementById("rtBar").style.width = Math.round(routineElapsed() / awayTotal * 100) + "%";
+}
+function startExercise(index)
+{
+  routineIndex = index;
+  routineLeft = AWAY[index].secs;
+  routineTicks = 0;
+  playTone(72, 0.3, 0.25);
+  paintRoutine();
+}
+function finishRoutine()
+{
+  clearInterval(routineTimer);
+  routineTimer = null;
+  routineIndex = -1;
+  document.getElementById("rtGo").textContent = "Start again";
+  document.getElementById("rtStep").textContent = "All done";
+  document.getElementById("rtName").textContent = "Routine complete";
+  document.getElementById("rtHow").textContent = "Your hands are warmed up and a little stronger.";
+  document.getElementById("rtBar").style.width = "100%";
+  document.getElementById("rtMsg").textContent = "Nice work!";
+  state.minutes += awayTotal / 60;
+  save();
+  [60, 64, 67, 72].forEach((midiNumber, index) => setTimeout(() => playTone(midiNumber, 0.4, 0.25), index * 130));
+  paintRoutine();
+}
+function routineTick()
+{
+  routineTicks++;
+  if (routineBeat && AWAY[routineIndex].beat)
+  {
+    playClick(routineTicks % 4 === 1);
+  }
+  routineLeft--;
+  if (routineLeft <= 0)
+  {
+    if (routineIndex >= AWAY.length - 1)
+    {
+      finishRoutine();
+      return;
+    }
+    startExercise(routineIndex + 1);
+    return;
+  }
+  paintRoutine();
+}
+document.getElementById("rtGo").addEventListener("click", () =>
+{
+  getAudio();
+  if (routineTimer)
+  {
+    clearInterval(routineTimer);
+    routineTimer = null;
+    document.getElementById("rtGo").textContent = "Resume";
+    return;
+  }
+  if (routineIndex < 0)
+  {
+    document.getElementById("rtMsg").textContent = "";
+    startExercise(0);
+  }
+  document.getElementById("rtGo").textContent = "Pause";
+  routineTimer = setInterval(routineTick, 1000);
+});
+document.getElementById("rtNext").addEventListener("click", () =>
+{
+  if (routineIndex < 0)
+  {
+    return;
+  }
+  if (routineIndex >= AWAY.length - 1)
+  {
+    finishRoutine();
+    return;
+  }
+  startExercise(routineIndex + 1);
+});
+document.getElementById("rtBeat").addEventListener("click", () =>
+{
+  routineBeat = !routineBeat;
+  document.getElementById("rtBeat").setAttribute("aria-pressed", String(routineBeat));
+  document.getElementById("rtBeat").textContent = routineBeat ? "Beat on" : "Beat off";
+});
+paintRoutine();
+
+function renderAll()
+{
+  renderStats();
+  renderToday();
+  renderPlan();
+  document.getElementById("qBest").textContent = state.quizBest;
+  document.getElementById("qAcc").textContent = state.quizTotal ? Math.round(state.quizRight / state.quizTotal * 100) + "%" : "–";
+}
+selectSong(SONGS[0].id);
+selectExercise(EXERCISES[0].id);
+selectLesson(LESSONS[0].id);
+renderChord(false);
+renderAll();
+route();
+
+(async () =>
+{
+  try
+  {
+    if (!window.claude || !window.claude.use)
+    {
+      return;
+    }
+    const [database, user] = await Promise.all([window.claude.use("db"), window.claude.use("user")]);
+    if (!database || !user)
+    {
+      return;
+    }
+    const userId = await user.id();
+    if (!userId)
+    {
+      return;
+    }
+    const documentRef = database.doc("data/users/" + userId + "/progress");
+    const snapshot = await documentRef.get();
+    if (snapshot.exists)
+    {
+      const data = snapshot.data();
+      state.done = Object.assign({}, state.done, data.done || {});
+      state.minutes = Math.max(state.minutes, data.minutes || 0);
+      state.quizBest = Math.max(state.quizBest, data.quizBest || 0);
+      state.quizRight = Math.max(state.quizRight, data.quizRight || 0);
+      state.quizTotal = Math.max(state.quizTotal, data.quizTotal || 0);
+      state.days = Array.from(new Set(state.days.concat(data.days || []))).sort();
+      try
+      {
+        localStorage.setItem(STORE_KEY, JSON.stringify(state));
+      }
+      catch (error)
+      {
+      }
+      renderAll();
+    }
+    else if (snapshot.metadata && snapshot.metadata.fromCache)
+    {
+      remoteDoc = documentRef;
+      return;
+    }
+    remoteDoc = documentRef;
+    if (!snapshot.exists && Object.keys(state.done).length)
+    {
+      save();
+    }
+  }
+  catch (error)
+  {
+  }
+})();
+}
+</script>
+</body>
+</html>
