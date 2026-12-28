@@ -7,7 +7,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Piano coach</title>
-<meta name="claude:search" content="A piano learning web app for adult beginners, with a guided hand routine for practising away from the keyboard and a 12-week plan of 30-minute daily sessions. It has a playable on-screen keyboard, a chord finder, hand exercises with fingering, theory lessons, a note-reading game, a metronome and a song library with play-along. It can listen to a real keyboard through the microphone and move on when the right note is played. Bright blue, yellow and coral colours with large piano keys, like a practice coach app.">
+<meta name="claude:search" content="A piano learning web app for adult beginners, with a guided hand routine for practising away from the keyboard and a 12-week plan of 30-minute daily sessions. It has a playable on-screen keyboard, a chord finder, hand exercises with fingering, theory lessons, a step-by-step note-reading lesson, a metronome and a song library with play-along. It can listen to a real keyboard through the microphone and move on when the right note is played. Bright blue, yellow and coral colours with large piano keys, like a practice coach app.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Inter:wght@400;500;600&family=Noto+Music&display=swap" rel="stylesheet">
@@ -320,22 +320,33 @@ input[type=range]{accent-color:var(--blue);width:160px;height:44px}
   <div class="card" style="margin-top:16px;border-color:var(--blue)">
     <div class="quiz">
       <div>
-        <span class="tag" style="background:var(--sun);color:var(--sun-ink)">Game</span>
-        <h3 style="margin:10px 0 4px">Name that note</h3>
-        <p class="muted" style="margin:0 0 10px">Tap the letter, or play it on your synth if the microphone is on.</p>
+        <span class="tag" style="background:var(--sun);color:var(--sun-ink)">Step by step</span>
+        <h3 style="margin:10px 0 4px">Learn to read notes</h3>
+        <p class="muted" style="margin:0 0 10px">One new note at a time. There's no score and no rush. Go back whenever you like.</p>
         <div class="row" style="margin-bottom:8px">
-          <select id="qClef" aria-label="Clef"><option value="t">Treble clef (right hand)</option><option value="b">Bass clef (left hand)</option><option value="m">Both</option></select>
+          <select id="qClef" aria-label="Staff"><option value="t">Treble staff (right hand)</option><option value="b">Bass staff (left hand)</option></select>
+          <button id="qMode" aria-pressed="false">Practise these notes</button>
         </div>
-        <svg class="staff" id="qStaff" viewBox="0 0 520 190" role="img" aria-label="Music staff with one note"></svg>
+        <svg class="staff" id="qStaff" viewBox="0 0 520 190" role="img" aria-label="Music staff showing the notes learned so far"></svg>
       </div>
       <div>
-        <div class="letters" id="qLetters"></div>
-        <p id="qMsg" aria-live="polite" aria-atomic="true" style="font:700 18px Sora,sans-serif;min-height:28px;margin:14px 0 6px"></p>
-        <div class="row">
-          <div class="stat" style="background:var(--soft)"><b id="qStreak">0</b><span class="muted">streak</span></div>
-          <div class="stat" style="background:var(--soft)"><b id="qBest">0</b><span class="muted">best</span></div>
-          <div class="stat" style="background:var(--soft)"><b id="qAcc">–</b><span class="muted">correct</span></div>
+        <div id="qLearn">
+          <div class="muted" style="font-size:14px" id="qStepNo">Note 1 of 11</div>
+          <div class="chname" id="qNoteName" style="margin:4px 0 6px">C</div>
+          <p id="qExplain" style="margin:0 0 14px;font-size:17px"></p>
+          <div class="row">
+            <button id="qBack" aria-label="Previous note">Back</button>
+            <button class="sun" id="qHear">Hear it</button>
+            <button class="pri" id="qNext">Next note</button>
+          </div>
         </div>
+        <div id="qPractice" class="hide">
+          <p style="margin:0 0 10px;font-size:17px" id="qAsk">Which note is the blue one?</p>
+          <div class="letters" id="qLetters"></div>
+          <p id="qMsg" aria-live="polite" aria-atomic="true" style="font:600 17px Sora,sans-serif;min-height:52px;margin:12px 0 0"></p>
+        </div>
+        <div class="kbbox" style="margin-top:14px"><div id="qKb"></div></div>
+        <p class="muted" style="font-size:14px;margin:6px 0 0" id="qKbInfo">Find the yellow key on your synth and play it. If Listen mode is on, the app will hear it.</p>
       </div>
     </div>
   </div>
@@ -930,7 +941,7 @@ const LESSONS = [
 ];
 
 const WEEKS = [
-  {title:"Find your way around the keys", goal:"Learn note names, sit well and play five notes with the right hand.", blocks:[["Warm-up","ex","five-r",5],["Theory","lesson","keys",7],["Note game","quiz","t",5],["Song","song","mary",13]]},
+  {title:"Find your way around the keys", goal:"Learn note names, sit well and play five notes with the right hand.", blocks:[["Warm-up","ex","five-r",5],["Theory","lesson","keys",7],["Read notes","quiz","t",5],["Song","song","mary",13]]},
   {title:"Wake up the left hand", goal:"Five-finger position in the left hand, note lengths, and a second song.", blocks:[["Warm-up","ex","five-r",4],["Left hand","ex","five-l",6],["Theory","lesson","rhythm",6],["Song","song","ode",14]]},
   {title:"Start reading music", goal:"Read the treble staff and play wider patterns.", blocks:[["Warm-up","ex","mirror",5],["Fingers","ex","thirds",5],["Theory","lesson","treble",8],["Song","song","twinkle",12]]},
   {title:"Hands together", goal:"Left hand chords under a right hand melody. The big step of the month.", blocks:[["Warm-up","ex","five-l",4],["Chords","ex","chords-lh",6],["Theory","lesson","bass",6],["Hands together","ex","together",14]]},
@@ -1204,7 +1215,7 @@ function blockLabel(kind, id)
 {
   if (kind === "quiz")
   {
-    return "Name that note, treble clef";
+    return "Learn to read notes, step by step";
   }
   if (kind === "metro")
   {
@@ -1660,83 +1671,175 @@ function staffSvg(notesToDraw, clef, options)
   return svg;
 }
 
+const NOTE_PATH = {
+  t:[
+    ["C4","This is middle C. It sits on its own short line, just below the staff. On your keyboard it's the C nearest the middle."],
+    ["D4","One step up from C is D. Each step up the staff is the next letter. D hangs just under the bottom line."],
+    ["E4","E sits right on the bottom line."],
+    ["F4","F sits in the first space, between the bottom two lines."],
+    ["G4","G is on the second line. The treble clef curls around this line, which is why it's also called the G clef."],
+    ["A4","A is in the second space."],
+    ["B4","B is on the middle line."],
+    ["C5","Another C, one octave above middle C. It sits in the third space."],
+    ["D5","D is on the fourth line."],
+    ["E5","E is in the top space. The four spaces, read from the bottom, spell F A C E."],
+    ["F5","F is on the top line. The lines from the bottom are E G B D F. A way to remember them: Every Good Boy Does Fine."]
+  ],
+  b:[
+    ["C4","Middle C again. In the bass staff it sits on a short line just above the staff. It's the same key on your keyboard."],
+    ["B3","Going down a step gives the letter before: B. It sits just above the top line."],
+    ["A3","A is on the top line."],
+    ["G3","G is in the top space."],
+    ["F3","F is on the fourth line. The two dots of the bass clef sit around this line, which is why it's called the F clef."],
+    ["E3","E is in the third space."],
+    ["D3","D is on the middle line."],
+    ["C3","C, one octave below middle C, sits in the second space."],
+    ["B2","B is on the second line."],
+    ["A2","A is in the bottom space. The spaces from the bottom are A C E G: All Cows Eat Grass."],
+    ["G2","G is on the bottom line. The lines from the bottom are G B D F A: Good Boys Do Fine Always."]
+  ]
+};
+let quizStepByClef = {t:0, b:0};
+let quizMode = "learn";
 let quizCurrent = null;
-let quizStreak = 0;
 let quizLocked = false;
 const LETTERS = ["C","D","E","F","G","A","B"];
+const quizKeyboard = makeKeyboard(document.getElementById("qKb"), "C2", "C6", {keyWidth:30});
 document.getElementById("qLetters").innerHTML = LETTERS.map(letter => '<button data-l="' + letter + '">' + letter + '</button>').join("");
+function quizClef()
+{
+  return document.getElementById("qClef").value;
+}
+function learnedNotes()
+{
+  const clef = quizClef();
+  return NOTE_PATH[clef].slice(0, quizStepByClef[clef] + 1);
+}
+function drawStaffNotes(highlightMidi, showLabels)
+{
+  const clef = quizClef();
+  const notes = learnedNotes().map(entry => noteToMidi(entry[0]));
+  const ordered = clef === "t" ? notes : notes.slice().reverse();
+  const spacing = Math.min(40, 300 / Math.max(1, ordered.length));
+  const marks = ordered.map(midiNumber =>
+  {
+    const isFocus = midiNumber === highlightMidi;
+    return {d:diatonicNumber(midiNumber), colour:isFocus ? "var(--blue)" : "var(--mute)", label:showLabels || !isFocus ? LETTERS[diatonicNumber(midiNumber) % 7] : "?"};
+  });
+  document.getElementById("qStaff").innerHTML = staffSvg(marks, clef, {startX:150, spacing:spacing});
+}
+function renderLearn()
+{
+  const clef = quizClef();
+  const path = NOTE_PATH[clef];
+  const step = quizStepByClef[clef];
+  const [noteName, explanation] = path[step];
+  const midiNumber = noteToMidi(noteName);
+  document.getElementById("qStepNo").textContent = "Note " + (step + 1) + " of " + path.length;
+  document.getElementById("qNoteName").textContent = noteName.replace(/\d/, "");
+  document.getElementById("qExplain").textContent = explanation;
+  document.getElementById("qBack").style.visibility = step === 0 ? "hidden" : "visible";
+  document.getElementById("qNext").textContent = step === path.length - 1 ? "Practise these notes" : "Next note";
+  drawStaffNotes(midiNumber, true);
+  quizKeyboard.clear();
+  quizKeyboard.mark(learnedNotes().map(entry => noteToMidi(entry[0])).filter(note => note !== midiNumber), "on2");
+  quizKeyboard.mark([midiNumber], "on");
+  quizKeyboard.reveal(midiNumber);
+  document.getElementById("qKbInfo").textContent = "Yellow is the new note. Blue keys are the ones you've already learned. Play the yellow one on your synth.";
+}
 function newQuestion()
 {
-  const clefSetting = document.getElementById("qClef").value;
-  const clef = clefSetting === "m" ? (Math.random() < 0.5 ? "t" : "b") : clefSetting;
-  const pool = [];
-  const low = clef === "t" ? 60 : 40;
-  const high = clef === "t" ? 81 : 60;
-  for (let midiNumber = low; midiNumber <= high; midiNumber++)
+  if (quizMode === "learn")
   {
-    if (!isBlack(midiNumber))
-    {
-      pool.push(midiNumber);
-    }
+    renderLearn();
+    return;
   }
+  const pool = learnedNotes().map(entry => noteToMidi(entry[0]));
   let pick = pool[Math.floor(Math.random() * pool.length)];
-  if (quizCurrent && pick === quizCurrent.midi)
+  if (quizCurrent && pick === quizCurrent && pool.length > 1)
   {
-    pick = pool[(pool.indexOf(pick) + 3) % pool.length];
+    pick = pool[(pool.indexOf(pick) + 1) % pool.length];
   }
-  quizCurrent = {midi:pick, clef:clef};
+  quizCurrent = pick;
   quizLocked = false;
-  document.getElementById("qStaff").innerHTML = staffSvg([{d:diatonicNumber(pick)}], clef, {startX:290});
-  document.getElementById("qMsg").textContent = clef === "t" ? "Treble clef: which note is this?" : "Bass clef: which note is this?";
-  document.getElementById("qMsg").style.color = "var(--ink)";
-  document.querySelectorAll("#qLetters button").forEach(button => button.classList.remove("good", "bad"));
+  drawStaffNotes(pick, false);
+  quizKeyboard.clear();
+  quizKeyboard.reveal(pick);
+  document.getElementById("qAsk").textContent = "Which note is the blue one? You know all of these: " + learnedNotes().map(entry => entry[0].replace(/\d/, "")).join(", ") + ".";
+  document.getElementById("qMsg").textContent = "";
+  document.getElementById("qKbInfo").textContent = "After you answer, the note lights up here.";
+  document.querySelectorAll("#qLetters button").forEach(button => button.classList.remove("good"));
 }
 function answerQuiz(letter, source)
 {
-  if (!quizCurrent || quizLocked)
+  if (quizMode !== "practice" || quizCurrent === null || quizLocked)
   {
     return;
   }
-  const correctLetter = NOTE_NAMES[quizCurrent.midi % 12];
-  const button = document.querySelector('#qLetters [data-l="' + letter + '"]');
-  state.quizTotal += 1;
+  const correctLetter = LETTERS[diatonicNumber(quizCurrent) % 7];
+  const correctButton = document.querySelector('#qLetters [data-l="' + correctLetter + '"]');
+  const message = document.getElementById("qMsg");
+  const explanation = learnedNotes().find(entry => noteToMidi(entry[0]) === quizCurrent)[1];
+  quizLocked = true;
+  if (correctButton)
+  {
+    correctButton.classList.add("good");
+  }
   if (letter === correctLetter)
   {
-    quizLocked = true;
-    state.quizRight += 1;
-    quizStreak += 1;
-    if (quizStreak > state.quizBest)
-    {
-      state.quizBest = quizStreak;
-    }
-    if (button)
-    {
-      button.classList.add("good");
-    }
-    document.getElementById("qMsg").textContent = "Yes! It's " + midiToName(quizCurrent.midi) + (source === "mic" ? " (heard on your synth)" : "");
-    document.getElementById("qMsg").style.color = "var(--ok)";
-    if (source !== "mic")
-    {
-      playTone(quizCurrent.midi, 0.6);
-    }
-    document.getElementById("qStaff").innerHTML = staffSvg([{d:diatonicNumber(quizCurrent.midi), colour:"var(--ok)", label:midiToName(quizCurrent.midi)}], quizCurrent.clef, {startX:290});
-    setTimeout(newQuestion, 1100);
+    message.textContent = "Yes, that's " + correctLetter + "!" + (source === "mic" ? " I heard it on your synth." : "");
+    message.style.color = "var(--ok)";
   }
   else
   {
-    quizStreak = 0;
-    if (button)
-    {
-      button.classList.add("bad");
-    }
-    document.getElementById("qMsg").textContent = "Not " + letter + ". Count the lines and spaces from a note you know.";
-    document.getElementById("qMsg").style.color = "var(--coral)";
+    message.textContent = "This one is " + correctLetter + ". " + explanation.split(". ").slice(-1)[0];
+    message.style.color = "var(--ink)";
   }
-  document.getElementById("qStreak").textContent = quizStreak;
-  document.getElementById("qBest").textContent = state.quizBest;
-  document.getElementById("qAcc").textContent = state.quizTotal ? Math.round(state.quizRight / state.quizTotal * 100) + "%" : "–";
-  save();
+  if (source !== "mic")
+  {
+    playTone(quizCurrent, 0.6);
+  }
+  drawStaffNotes(quizCurrent, true);
+  quizKeyboard.clear();
+  quizKeyboard.mark([quizCurrent], "on");
+  quizKeyboard.reveal(quizCurrent);
+  setTimeout(newQuestion, letter === correctLetter ? 1300 : 3200);
 }
+function setQuizMode(modeName)
+{
+  quizMode = modeName;
+  quizCurrent = null;
+  document.getElementById("qLearn").classList.toggle("hide", modeName !== "learn");
+  document.getElementById("qPractice").classList.toggle("hide", modeName !== "practice");
+  const modeButton = document.getElementById("qMode");
+  modeButton.setAttribute("aria-pressed", String(modeName === "practice"));
+  modeButton.textContent = modeName === "practice" ? "Back to learning" : "Practise these notes";
+  newQuestion();
+}
+document.getElementById("qMode").addEventListener("click", () => setQuizMode(quizMode === "learn" ? "practice" : "learn"));
+document.getElementById("qBack").addEventListener("click", () =>
+{
+  const clef = quizClef();
+  quizStepByClef[clef] = Math.max(0, quizStepByClef[clef] - 1);
+  renderLearn();
+});
+document.getElementById("qNext").addEventListener("click", () =>
+{
+  const clef = quizClef();
+  if (quizStepByClef[clef] >= NOTE_PATH[clef].length - 1)
+  {
+    setQuizMode("practice");
+    return;
+  }
+  quizStepByClef[clef] += 1;
+  renderLearn();
+  playTone(noteToMidi(NOTE_PATH[clef][quizStepByClef[clef]][0]), 0.6);
+});
+document.getElementById("qHear").addEventListener("click", () =>
+{
+  const clef = quizClef();
+  playTone(noteToMidi(NOTE_PATH[clef][quizStepByClef[clef]][0]), 0.8);
+});
 document.getElementById("qLetters").addEventListener("click", event =>
 {
   const button = event.target.closest("[data-l]");
@@ -1745,12 +1848,26 @@ document.getElementById("qLetters").addEventListener("click", event =>
     answerQuiz(button.dataset.l, "tap");
   }
 });
-document.getElementById("qClef").addEventListener("change", newQuestion);
+document.getElementById("qClef").addEventListener("change", () => setQuizMode(quizMode));
 noteListeners.add((midiNumber, source) =>
 {
-  if (activeView === "theory" && source === "mic" && !isBlack(midiNumber))
+  if (activeView !== "theory" || isBlack(midiNumber))
   {
-    answerQuiz(NOTE_NAMES[midiNumber % 12], "mic");
+    return;
+  }
+  if (quizMode === "practice" && (source === "mic" || source === "key"))
+  {
+    answerQuiz(LETTERS[diatonicNumber(midiNumber) % 7], source);
+    return;
+  }
+  if (quizMode === "learn")
+  {
+    const clef = quizClef();
+    const target = noteToMidi(NOTE_PATH[clef][quizStepByClef[clef]][0]);
+    if (midiNumber % 12 === target % 12)
+    {
+      document.getElementById("qKbInfo").textContent = "That's it! You played " + NOTE_NAMES[target % 12] + ". Press Next note when you're ready.";
+    }
   }
 });
 
@@ -1849,10 +1966,6 @@ window.addEventListener("keydown", event =>
     }
   });
   emitNote(midiNumber, "key");
-  if (activeView === "theory" && !isBlack(midiNumber))
-  {
-    answerQuiz(NOTE_NAMES[midiNumber % 12], "key");
-  }
 });
 window.addEventListener("keyup", event => heldKeys.delete(event.key.toLowerCase()));
 noteListeners.add(midiNumber =>
@@ -2194,8 +2307,6 @@ function renderAll()
   renderStats();
   renderToday();
   renderPlan();
-  document.getElementById("qBest").textContent = state.quizBest;
-  document.getElementById("qAcc").textContent = state.quizTotal ? Math.round(state.quizRight / state.quizTotal * 100) + "%" : "–";
 }
 selectSong(SONGS[0].id);
 selectExercise(EXERCISES[0].id);

@@ -9,7 +9,7 @@ A piano learning web app for adult beginners: 30 minutes a day for 12 weeks.
 - **Songs:** 10 classic tunes with play-along and adjustable tempo
 - **Hands:** finger exercises and scales with fingering, plus a guided 7-minute routine you can do without a keyboard
 - **Chords:** a chord finder for 12 roots and 8 chord types, with inversions and common progressions
-- **Theory:** 12 short lessons and a note-reading game
+- **Theory:** 12 short lessons and a step-by-step note-reading lesson with gentle practice
 - **Keyboard:** a 61-key on-screen keyboard you can play with your computer keys, plus a metronome
 - **Listen mode:** the app hears your real keyboard through the microphone and moves on when you play the right note
 
