@@ -58,6 +58,21 @@ nav a:not([aria-current=page]):hover{background:rgba(255,255,255,.16)}
 .micbar button[aria-pressed=true]{background:var(--coral);border-color:var(--coral)}
 .heard{font:700 15px Sora,sans-serif;background:rgba(255,255,255,.14);padding:6px 12px;border-radius:99px}
 .navbar{background:var(--blue);position:sticky;top:0;z-index:20}
+.gtimer{display:flex;align-items:center;gap:10px;flex-wrap:wrap;color:#fff;padding:0 0 12px}
+.gtimer b{font:800 22px Sora,sans-serif;font-variant-numeric:tabular-nums}
+.gtimer .gof{font-size:14px;opacity:.85}
+.gtimer .glabel{font-weight:600;font-size:14px}
+.gdot{width:12px;height:12px;border-radius:50%;background:var(--sun);animation:gp 1.2s ease-in-out infinite}
+.gtimer.paused .gdot{background:rgba(255,255,255,.4);animation:none}
+@keyframes gp{50%{opacity:.35}}
+.gbar{flex:1 1 120px;height:10px;border-radius:99px;background:rgba(255,255,255,.22);overflow:hidden;min-width:80px}
+.gbar i{display:block;height:100%;width:0;background:var(--sun)}
+.gtimer button{min-height:40px;background:rgba(255,255,255,.14);color:#fff;border-color:rgba(255,255,255,.4)}
+.gmsg{margin:0;padding:0 0 12px;color:#fff;font-weight:600;font-size:14px}
+.cdwrap{position:relative;height:0;z-index:6}
+.cd{position:absolute;left:50%;top:18px;transform:translateX(-50%);background:var(--coral);color:#fff;font:800 64px/1 Sora,sans-serif;width:110px;height:110px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.cd small{font:600 12px Inter,sans-serif;margin-top:2px}
+@media(max-width:700px){.cd{width:84px;height:84px;font-size:46px;top:10px}.gtimer b{font-size:19px}.gtimer{gap:8px;padding-bottom:10px;flex-wrap:nowrap}.gtimer .gof{display:none}.gbar{min-width:40px;flex:1 1 40px}.gtimer button{padding:0 12px}}
 @media(max-width:700px){
 header .top{padding-block:18px 12px;gap:12px}
 header h1{font-size:30px}
@@ -104,6 +119,14 @@ nav a{padding:8px 13px;font-size:15px}
       <a href="#keyboard">Keyboard</a>
       <a href="#guide">Guide</a>
     </nav>
+    <div id="gTimer" class="gtimer hide" aria-live="off">
+      <span class="gdot" id="gDot" aria-hidden="true"></span>
+      <span class="glabel" id="gLabel">Practising</span>
+      <b id="gTime">0:00</b><span class="gof">/ 30:00 today</span>
+      <div class="gbar" aria-hidden="true"><i id="gBar"></i></div>
+      <button id="gPause">Pause</button>
+    </div>
+    <p id="gMsg" class="gmsg hide" aria-live="polite"></p>
   </div></div>
 
 
@@ -173,7 +196,7 @@ nav a{padding:8px 13px;font-size:15px}
           </div>
         </div>
         <div class="kbbox"><div id="tKb"></div></div>
-        <div class="legend"><span><b style="background:var(--blue)">R</b>right hand</span><span><b style="background:var(--coral)">L</b>left hand</span><span>Number = finger: 1 thumb, 2 index, 3 middle, 4 ring, 5 pinky</span></div><p class="muted" style="font-size:14px;margin:8px 0 0" id="tKbInfo">Yellow keys light up in order. The label on each key shows the hand and the finger.</p>
+        <div class="legend"><span><b style="background:var(--blue)">R</b>right hand</span><span><b style="background:var(--coral)">L</b>left hand</span><span>Number = finger: 1 thumb, 2 index, 3 middle, 4 ring, 5 pinky</span></div><p class="muted" style="font-size:14px;margin:8px 0 0" id="tKbInfo">Play it counts you in (4, 3, 2, 1), then the yellow keys light up in order. The label on each key shows the hand and the finger.</p>
       </div>
       <div class="card" style="margin-top:16px">
         <div class="row" style="justify-content:space-between"><h3>Your 12 weeks</h3><span class="muted" id="tPct">0%</span></div>
@@ -778,6 +801,10 @@ function makePlayer(keyboard, sequenceElement, onStateChange)
     {
       return;
     }
+    if (countWrap)
+    {
+      countWrap.querySelector(".cd").classList.add("hide");
+    }
     timers.forEach(clearTimeout);
     timers = [];
     if (followListener)
@@ -806,15 +833,51 @@ function makePlayer(keyboard, sequenceElement, onStateChange)
       chip.classList.toggle("ok", chipIndex < doneUntil && chipIndex !== activeIndex);
     });
   }
-  function play(steps, bpm)
+  let countWrap = null;
+  function countOverlay()
+  {
+    if (!countWrap)
+    {
+      const scroller = keyboard.box.closest(".kbbox");
+      countWrap = document.createElement("div");
+      countWrap.className = "cdwrap";
+      countWrap.innerHTML = '<div class="cd hide" aria-live="assertive"><span></span><small>get ready</small></div>';
+      scroller.parentElement.insertBefore(countWrap, scroller);
+    }
+    return countWrap.querySelector(".cd");
+  }
+  function play(steps, bpm, countBeats)
   {
     stopAll();
+    startSession();
     if (onStateChange)
     {
       onStateChange("playing");
     }
     const beatSeconds = 60 / bpm;
     let elapsed = 0.15;
+    const firstStep = steps.find(step => !step.bar && step.notes.length);
+    if (countBeats && firstStep)
+    {
+      const bubble = countOverlay();
+      keyboard.clear();
+      keyboard.mark(firstStep.notes, "on", firstStep.fingers, firstStep.hands);
+      keyboard.reveal(firstStep.notes[0]);
+      const countDelay = Math.max(0.55, beatSeconds);
+      for (let beat = 0; beat < countBeats; beat++)
+      {
+        const beatTime = 0.1 + beat * countDelay;
+        timers.push(setTimeout(() =>
+        {
+          bubble.classList.remove("hide");
+          bubble.querySelector("span").textContent = countBeats - beat;
+          bubble.querySelector("small").textContent = beat === countBeats - 1 ? "go!" : "get ready";
+          playClick(beat === 0);
+        }, beatTime * 1000));
+      }
+      elapsed = 0.1 + countBeats * countDelay;
+      timers.push(setTimeout(() => bubble.classList.add("hide"), elapsed * 1000));
+    }
     steps.forEach((step, index) =>
     {
       if (step.bar)
@@ -879,6 +942,7 @@ function makePlayer(keyboard, sequenceElement, onStateChange)
   function follow(steps)
   {
     stopAll();
+    startSession();
     followSteps = steps;
     followIndex = 0;
     if (onStateChange)
@@ -933,9 +997,9 @@ const SONGS = [
   {id:"jingle", title:"Jingle bells", level:2, bpm:110, hand:"Right hand, thumb on C", chords:"C · F C · G · C", seq:"E4/3 E4/3 E4/3:2 | E4/3 E4/3 E4/3:2 | E4/3 G4/5 C4/1:1.5 D4/2:0.5 | E4/3:4 | F4/4 F4/4 F4/4:1.5 F4/4:0.5 | F4/4 E4/3 E4/3 E4/3:0.5 E4/3:0.5 | E4/3 D4/2 D4/2 E4/3 | D4/2:2 G4/5:2 | E4/3 E4/3 E4/3:2 | E4/3 E4/3 E4/3:2 | E4/3 G4/5 C4/1:1.5 D4/2:0.5 | E4/3:4 | F4/4 F4/4 F4/4 F4/4 | F4/4 E4/3 E4/3 E4/3:0.5 E4/3:0.5 | G4/5 G4/5 F4/4 D4/2 | C4/1:4"},
   {id:"saints", title:"When the saints go marching in", level:2, bpm:110, hand:"Right hand, thumb on C", chords:"C · G · C F C G C", seq:"C4/1 E4/3 F4/4 G4/5:4 | C4/1 E4/3 F4/4 G4/5:4 | C4/1 E4/3 F4/4 G4/5:2 E4/3:2 | C4/1:2 E4/3:2 D4/2:4 | E4/3 E4/3 D4/2 C4/1:3 | C4/1 E4/3:2 G4/5:2 | G4/5 F4/4:3 | E4/3 F4/4 G4/5:2 E4/3:2 | C4/1:2 D4/2:2 C4/1:4"},
   {id:"birthday", title:"Happy birthday", level:3, bpm:100, hand:"Starts below middle C, then stretches up. Move your hand when you need to.", chords:"C G | G C | C F | C G C", seq:"G3/1:0.75 G3/1:0.25 A3/2 G3/1 | C4/4 B3/3:2 | G3/1:0.75 G3/1:0.25 A3/2 G3/1 | D4/5 C4/4:2 | G3/1:0.75 G3/1:0.25 G4/5 E4/4 | C4/3 B3/2 A3/1:2 | F4/5:0.75 F4/5:0.25 E4/4 C4/2 | D4/3 C4/2:2"},
-  {id:"grace", title:"Amazing grace", level:3, bpm:84, hand:"3/4 time: count 1 2 3. Starts on G below middle C.", chords:"C F C | C G | C F C | G C", seq:"G3/1 | C4/3:2 E4/5:0.5 C4/3:0.5 | E4/5:2 D4/4 | C4/3:2 A3/2 | G3/1:2 G3/1 | C4/3:2 E4/5:0.5 C4/3:0.5 | E4/3:2 D4/2 | G4/5:3 | G4/5:2 E4/3 | G4/5:2 E4/3:0.5 C4/1:0.5 | E4/3:2 D4/2 | C4/1:2 A3/2 | G3/1:2 G3/1 | C4/3:2 E4/5:0.5 C4/3:0.5 | E4/5:2 D4/4 | C4/3:3"},
-  {id:"minuet", title:"Minuet in G (opening)", level:4, bpm:96, hand:"Key of G: every F is F sharp. 3/4 time.", chords:"G C G D", seq:"D5/5 G4/1:0.5 A4/2:0.5 B4/3:0.5 C5/4:0.5 | D5/5 G4/1 G4/1 | E5/3 C5/1:0.5 D5/2:0.5 E5/3:0.5 F#5/4:0.5 | G5/5 G4/1 G4/1 | C5/4 D5/5:0.5 C5/4:0.5 B4/3:0.5 A4/2:0.5 | B4/3 C5/4:0.5 B4/3:0.5 A4/2:0.5 G4/1:0.5 | F#4/2 G4/1:0.5 A4/2:0.5 B4/3:0.5 G4/1:0.5 | A4/2:3"},
-  {id:"elise", title:"Für Elise (opening)", level:4, bpm:76, hand:"Light and gentle. Eighth notes: count 1-and-2-and.", chords:"Am E Am", seq:"E5/5:0.5 D#5/4:0.5 | E5/5:0.5 D#5/4:0.5 E5/5:0.5 B4/2:0.5 D5/4:0.5 C5/3:0.5 | A4/1:1.5 C4/1:0.5 E4/2:0.5 A4/3:0.5 | B4/4:1.5 E4/1:0.5 G#4/3:0.5 B4/4:0.5 | C5/5:1.5 E4/1:0.5 E5/5:0.5 D#5/4:0.5 | E5/5:0.5 D#5/4:0.5 E5/5:0.5 B4/2:0.5 D5/4:0.5 C5/3:0.5 | A4/1:1.5 C4/1:0.5 E4/2:0.5 A4/3:0.5 | B4/4:1.5 E4/1:0.5 C5/4:0.5 B4/3:0.5 | A4/2:2"}
+  {id:"grace", meter:3, title:"Amazing grace", level:3, bpm:84, hand:"3/4 time: count 1 2 3. Starts on G below middle C.", chords:"C F C | C G | C F C | G C", seq:"G3/1 | C4/3:2 E4/5:0.5 C4/3:0.5 | E4/5:2 D4/4 | C4/3:2 A3/2 | G3/1:2 G3/1 | C4/3:2 E4/5:0.5 C4/3:0.5 | E4/3:2 D4/2 | G4/5:3 | G4/5:2 E4/3 | G4/5:2 E4/3:0.5 C4/1:0.5 | E4/3:2 D4/2 | C4/1:2 A3/2 | G3/1:2 G3/1 | C4/3:2 E4/5:0.5 C4/3:0.5 | E4/5:2 D4/4 | C4/3:3"},
+  {id:"minuet", meter:3, title:"Minuet in G (opening)", level:4, bpm:96, hand:"Key of G: every F is F sharp. 3/4 time.", chords:"G C G D", seq:"D5/5 G4/1:0.5 A4/2:0.5 B4/3:0.5 C5/4:0.5 | D5/5 G4/1 G4/1 | E5/3 C5/1:0.5 D5/2:0.5 E5/3:0.5 F#5/4:0.5 | G5/5 G4/1 G4/1 | C5/4 D5/5:0.5 C5/4:0.5 B4/3:0.5 A4/2:0.5 | B4/3 C5/4:0.5 B4/3:0.5 A4/2:0.5 G4/1:0.5 | F#4/2 G4/1:0.5 A4/2:0.5 B4/3:0.5 G4/1:0.5 | A4/2:3"},
+  {id:"elise", meter:3, title:"Für Elise (opening)", level:4, bpm:76, hand:"Light and gentle. Eighth notes: count 1-and-2-and.", chords:"Am E Am", seq:"E5/5:0.5 D#5/4:0.5 | E5/5:0.5 D#5/4:0.5 E5/5:0.5 B4/2:0.5 D5/4:0.5 C5/3:0.5 | A4/1:1.5 C4/1:0.5 E4/2:0.5 A4/3:0.5 | B4/4:1.5 E4/1:0.5 G#4/3:0.5 B4/4:0.5 | C5/5:1.5 E4/1:0.5 E5/5:0.5 D#5/4:0.5 | E5/5:0.5 D#5/4:0.5 E5/5:0.5 B4/2:0.5 D5/4:0.5 C5/3:0.5 | A4/1:1.5 C4/1:0.5 E4/2:0.5 A4/3:0.5 | B4/4:1.5 E4/1:0.5 C5/4:0.5 B4/3:0.5 | A4/2:2"}
 ];
 
 const EXERCISES = [
@@ -1016,7 +1080,7 @@ const PROGRESSIONS = [
 ];
 
 const STORE_KEY = "piano-coach-v1";
-let state = {done:{}, minutes:0, quizBest:0, quizRight:0, quizTotal:0, selWeek:null, selDay:null, days:[]};
+let state = {daily:{}, done:{}, minutes:0, quizBest:0, quizRight:0, quizTotal:0, selWeek:null, selDay:null, days:[]};
 try
 {
   const saved = JSON.parse(localStorage.getItem(STORE_KEY) || "null");
@@ -1044,10 +1108,89 @@ function save()
     clearTimeout(saveTimer);
     saveTimer = setTimeout(() =>
     {
-      remoteDoc.set({done:state.done, minutes:state.minutes, quizBest:state.quizBest, quizRight:state.quizRight, quizTotal:state.quizTotal, days:state.days.slice(-400)}).catch(() => {});
+      remoteDoc.set({daily:state.daily, done:state.done, minutes:state.minutes, quizBest:state.quizBest, quizRight:state.quizRight, quizTotal:state.quizTotal, days:state.days.slice(-400)}).catch(() => {});
     }, 800);
   }
   renderStats();
+}
+let sessionRunning = false;
+let sessionInterval = null;
+let lastActivity = Date.now();
+let goalCelebrated = false;
+const DAILY_GOAL_SECONDS = 30 * 60;
+const IDLE_LIMIT_SECONDS = 5 * 60;
+function todaySeconds()
+{
+  if (!state.daily)
+  {
+    state.daily = {};
+  }
+  return state.daily[localDateString()] || 0;
+}
+function paintSession()
+{
+  const seconds = todaySeconds();
+  const timerBox = document.getElementById("gTimer");
+  timerBox.classList.toggle("paused", !sessionRunning);
+  document.getElementById("gTime").textContent = formatTime(seconds);
+  document.getElementById("gBar").style.width = Math.min(100, Math.round(seconds / DAILY_GOAL_SECONDS * 100)) + "%";
+  document.getElementById("gPause").textContent = sessionRunning ? "Pause" : "Resume";
+  document.getElementById("gLabel").textContent = sessionRunning ? "Practising" : "Paused";
+}
+function showSessionMessage(text)
+{
+  const message = document.getElementById("gMsg");
+  message.textContent = text;
+  message.classList.remove("hide");
+  clearTimeout(showSessionMessage.timer);
+  showSessionMessage.timer = setTimeout(() => message.classList.add("hide"), 6000);
+}
+function startSession()
+{
+  lastActivity = Date.now();
+  document.getElementById("gTimer").classList.remove("hide");
+  if (sessionRunning)
+  {
+    return;
+  }
+  sessionRunning = true;
+  goalCelebrated = todaySeconds() >= DAILY_GOAL_SECONDS;
+  sessionInterval = setInterval(() =>
+  {
+    if ((Date.now() - lastActivity) / 1000 > IDLE_LIMIT_SECONDS)
+    {
+      pauseSession();
+      showSessionMessage("Timer paused: no activity for 5 minutes. It starts again when you continue.");
+      return;
+    }
+    state.daily[localDateString()] = todaySeconds() + 1;
+    state.minutes += 1 / 60;
+    if (!goalCelebrated && todaySeconds() >= DAILY_GOAL_SECONDS)
+    {
+      goalCelebrated = true;
+      showSessionMessage("30 minutes done today. Brilliant work!");
+      [60, 64, 67, 72, 76, 79, 84].forEach((midiNumber, index) => setTimeout(() => playTone(midiNumber, 0.3, 0.22), index * 90));
+    }
+    if (todaySeconds() % 15 === 0)
+    {
+      save();
+    }
+    paintSession();
+    document.getElementById("sMin").textContent = Math.round(state.minutes);
+  }, 1000);
+  paintSession();
+}
+function pauseSession()
+{
+  sessionRunning = false;
+  clearInterval(sessionInterval);
+  sessionInterval = null;
+  save();
+  paintSession();
+}
+function markActivity()
+{
+  lastActivity = Date.now();
 }
 function localDateString(dateValue)
 {
@@ -1327,18 +1470,15 @@ function toggleBlockTimer(blockIndex, blocks)
     blockTimers[blockIndex] = blocks[blockIndex][3] * 60;
   }
   getAudio();
+  startSession();
   blockInterval = setInterval(() =>
   {
     blockTimers[blockIndex] -= 1;
-    state.minutes += 1 / 60;
+    markActivity();
     const label = document.getElementById("bt" + blockIndex);
     if (label)
     {
       label.textContent = formatTime(blockTimers[blockIndex]);
-    }
-    if (Math.round(state.minutes * 60) % 30 === 0)
-    {
-      save();
     }
     if (blockTimers[blockIndex] <= 0)
     {
@@ -1364,7 +1504,7 @@ document.getElementById("tPlay").addEventListener("click", () =>
     todayPlayer.stop();
     return;
   }
-  todayPlayer.play(stepsFor(todayItem), todayItem.bpm);
+  todayPlayer.play(stepsFor(todayItem), todayItem.bpm, todayItem.meter || 4);
 });
 document.getElementById("tFollow").addEventListener("click", () =>
 {
@@ -1537,7 +1677,7 @@ function practiceCard(cardElement, item, subtitle)
     cardElement.querySelector('[data-act="bpm"]').textContent = newBpm + " bpm";
     if (playerState === "playing")
     {
-      player.play(steps, newBpm);
+      player.play(steps, newBpm, item.meter || 4);
     }
   });
   playButton.addEventListener("click", () =>
@@ -1548,7 +1688,11 @@ function practiceCard(cardElement, item, subtitle)
       return;
     }
     message.textContent = "";
-    player.play(steps, parseInt(tempoInput.value, 10));
+    if (window.innerWidth < 900)
+    {
+      cardElement.querySelector(".kbbox").scrollIntoView({behavior:"smooth", block:"center"});
+    }
+    player.play(steps, parseInt(tempoInput.value, 10), item.meter || 4);
   });
   followButton.addEventListener("click", () =>
   {
@@ -1665,6 +1809,7 @@ document.getElementById("progs").addEventListener("click", event =>
     return;
   }
   const progression = PROGRESSIONS.find(item => item.id === (playButton ? playButton.dataset.prog : showButton.dataset.show));
+  startSession();
   const card = document.getElementById("prog-" + progression.id);
   progressionTimers.forEach(clearTimeout);
   progressionTimers = [];
@@ -1913,6 +2058,7 @@ document.getElementById("qBack").addEventListener("click", () =>
 });
 document.getElementById("qNext").addEventListener("click", () =>
 {
+  startSession();
   const clef = quizClef();
   if (quizStepByClef[clef] >= NOTE_PATH[clef].length - 1)
   {
@@ -1925,6 +2071,7 @@ document.getElementById("qNext").addEventListener("click", () =>
 });
 document.getElementById("qHear").addEventListener("click", () =>
 {
+  startSession();
   const clef = quizClef();
   playTone(noteToMidi(NOTE_PATH[clef][quizStepByClef[clef]][0]), 0.8);
 });
@@ -2099,6 +2246,7 @@ document.getElementById("mGo").addEventListener("click", () =>
     return;
   }
   metronomeBeat = 0;
+  startSession();
   document.getElementById("mGo").textContent = "Stop";
   tick();
 });
@@ -2331,7 +2479,6 @@ function finishRoutine()
   document.getElementById("rtHow").textContent = "Your hands are warmed up and a little stronger.";
   document.getElementById("rtBar").style.width = "100%";
   document.getElementById("rtMsg").textContent = "Nice work!";
-  state.minutes += awayTotal / 60;
   save();
   [60, 64, 67, 72].forEach((midiNumber, index) => setTimeout(() => playTone(midiNumber, 0.4, 0.25), index * 130));
   paintRoutine();
@@ -2339,6 +2486,7 @@ function finishRoutine()
 function routineTick()
 {
   routineTicks++;
+  markActivity();
   if (routineBeat && AWAY[routineIndex].beat)
   {
     playClick(routineTicks % 4 === 1);
@@ -2359,6 +2507,7 @@ function routineTick()
 document.getElementById("rtGo").addEventListener("click", () =>
 {
   getAudio();
+  startSession();
   if (routineTimer)
   {
     clearInterval(routineTimer);
@@ -2395,6 +2544,24 @@ document.getElementById("rtBeat").addEventListener("click", () =>
 });
 paintRoutine();
 
+document.getElementById("gPause").addEventListener("click", () =>
+{
+  if (sessionRunning)
+  {
+    pauseSession();
+  }
+  else
+  {
+    startSession();
+  }
+});
+["pointerdown", "keydown"].forEach(eventName => window.addEventListener(eventName, markActivity, true));
+noteListeners.add(() => markActivity());
+if (todaySeconds() > 0)
+{
+  document.getElementById("gTimer").classList.remove("hide");
+  paintSession();
+}
 function renderAll()
 {
   renderStats();
@@ -2433,6 +2600,11 @@ route();
       const data = snapshot.data();
       state.done = Object.assign({}, state.done, data.done || {});
       state.minutes = Math.max(state.minutes, data.minutes || 0);
+      state.daily = Object.assign({}, data.daily || {}, state.daily);
+      for (const [dayKey, seconds] of Object.entries(data.daily || {}))
+      {
+        state.daily[dayKey] = Math.max(seconds, state.daily[dayKey] || 0);
+      }
       state.quizBest = Math.max(state.quizBest, data.quizBest || 0);
       state.quizRight = Math.max(state.quizRight, data.quizRight || 0);
       state.quizTotal = Math.max(state.quizTotal, data.quizTotal || 0);
