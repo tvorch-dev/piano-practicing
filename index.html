@@ -34,6 +34,7 @@ select{min-height:44px;border-radius:12px;border:1.5px solid var(--line);backgro
 .grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr))}
 .tag{display:inline-block;font-size:13px;font-weight:600;padding:3px 10px;border-radius:99px;background:var(--soft);color:var(--ink)}
 .hide{display:none!important}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -209,6 +210,10 @@ nav a{padding:8px 13px;font-size:15px}
 .ctrl{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:14px 0}
 .ctrl label{font-size:14px;color:var(--mute)}
 input[type=range]{accent-color:var(--blue);width:160px;height:44px}
+.tempos{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:-4px 0 14px}
+.tempos button{min-height:44px;min-width:52px;padding:0 10px;font:700 15px Sora,sans-serif}
+.tempos button[aria-pressed=true]{background:var(--blue);color:#fff;border-color:var(--blue)}
+.tempos .tl{font-size:14px;color:var(--mute);margin-right:4px}
 .seq{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
 .seq span{font:600 14px Sora,sans-serif;padding:5px 9px;border-radius:8px;background:var(--soft)}
 .seq span.now{background:var(--sun);color:var(--sun-ink)}
@@ -384,6 +389,7 @@ input[type=range]{accent-color:var(--blue);width:160px;height:44px}
         <label for="mBeats">Beats</label>
         <select id="mBeats"><option value="4">4/4</option><option value="3">3/4</option><option value="2">2/4</option></select>
       </div>
+      <div class="tempos" id="mTempos"></div>
       <div class="row"><button class="pri" id="mGo">Start</button><div id="mDots" class="row" aria-hidden="true"></div></div>
     </div>
     <div class="card">
@@ -1458,11 +1464,53 @@ function makeLibrary(listId, cardId, items, metaFn, bodyFn)
   return select;
 }
 
+const TEMPO_PRESETS = [50, 60, 70, 80, 90, 100, 120];
+function tempoButtonsHtml(originalBpm)
+{
+  const presets = TEMPO_PRESETS.slice();
+  if (originalBpm && !presets.includes(originalBpm))
+  {
+    presets.push(originalBpm);
+    presets.sort((first, second) => first - second);
+  }
+  return '<div class="tempos" role="group" aria-label="Tempo presets"><span class="tl">Tempo</span><button data-step="-5" aria-label="Slower by 5">−5</button>' + presets.map(bpm => '<button data-bpm="' + bpm + '" aria-pressed="false">' + bpm + (bpm === originalBpm ? ' ★' : '') + '</button>').join("") + '<button data-step="5" aria-label="Faster by 5">+5</button></div>';
+}
+function wireTempoButtons(container, rangeInput, onChange)
+{
+  function paint()
+  {
+    container.querySelectorAll("[data-bpm]").forEach(button => button.setAttribute("aria-pressed", String(parseInt(button.dataset.bpm, 10) === parseInt(rangeInput.value, 10))));
+  }
+  container.addEventListener("click", event =>
+  {
+    const presetButton = event.target.closest("[data-bpm]");
+    const stepButton = event.target.closest("[data-step]");
+    if (!presetButton && !stepButton)
+    {
+      return;
+    }
+    let newBpm = parseInt(rangeInput.value, 10);
+    if (presetButton)
+    {
+      newBpm = parseInt(presetButton.dataset.bpm, 10);
+    }
+    else
+    {
+      newBpm += parseInt(stepButton.dataset.step, 10);
+    }
+    newBpm = Math.min(parseInt(rangeInput.max, 10), Math.max(parseInt(rangeInput.min, 10), newBpm));
+    rangeInput.value = newBpm;
+    paint();
+    onChange(newBpm);
+  });
+  rangeInput.addEventListener("input", paint);
+  paint();
+}
 function practiceCard(cardElement, item, subtitle)
 {
   stopAllPlayers();
   const steps = stepsFor(item);
-  cardElement.innerHTML = '<span class="tag">' + subtitle + '</span><h3 style="margin:10px 0 4px;font-size:24px">' + item.title + '</h3><p class="muted" style="margin:0">' + (item.tip || item.hand) + '</p>' + (item.chords ? '<p style="margin:8px 0 0;font-size:15px"><b>Left hand chords:</b> ' + item.chords + '</p>' : '') + '<div class="ctrl"><button class="sun" data-act="play">Play it</button><button data-act="follow">Follow me</button><label for="tempo-' + item.id + '">Tempo</label><input type="range" id="tempo-' + item.id + '" min="40" max="160" step="1" value="' + item.bpm + '"><span data-act="bpm" style="font-weight:700">' + item.bpm + ' bpm</span></div><div class="kbbox"><div data-act="kb"></div></div>' + LEGEND_HTML + '<div class="seq" data-act="seq">' + sequenceChips(steps) + '</div><p class="muted" data-act="msg" aria-live="polite" style="margin:10px 0 0;font-size:14px"></p>';
+  cardElement.innerHTML = '<span class="tag">' + subtitle + '</span><h3 style="margin:10px 0 4px;font-size:24px">' + item.title + '</h3><p class="muted" style="margin:0">' + (item.tip || item.hand) + '</p>' + (item.chords ? '<p style="margin:8px 0 0;font-size:15px"><b>Left hand chords:</b> ' + item.chords + '</p>' : '') + '<div class="ctrl"><button class="sun" data-act="play">Play it</button><button data-act="follow">Follow me</button><span data-act="bpm" style="font:700 18px Sora,sans-serif">' + item.bpm + ' bpm</span><label for="tempo-' + item.id + '" class="sr-only">Tempo slider</label><input type="range" id="tempo-' + item.id + '" min="40" max="160" step="1" value="' + item.bpm + '"></div>' + tempoButtonsHtml(item.bpm) + '<div class="kbbox"><div data-act="kb"></div></div>' + LEGEND_HTML + '<div class="seq" data-act="seq">' + sequenceChips(steps) + '</div><p class="muted" data-act="msg" aria-live="polite" style="margin:10px 0 0;font-size:14px"></p>';
   const keyboard = makeKeyboard(cardElement.querySelector('[data-act="kb"]'), "C3", "C6");
   const playButton = cardElement.querySelector('[data-act="play"]');
   const followButton = cardElement.querySelector('[data-act="follow"]');
@@ -1483,6 +1531,14 @@ function practiceCard(cardElement, item, subtitle)
   tempoInput.addEventListener("input", () =>
   {
     cardElement.querySelector('[data-act="bpm"]').textContent = tempoInput.value + " bpm";
+  });
+  wireTempoButtons(cardElement.querySelector(".tempos"), tempoInput, newBpm =>
+  {
+    cardElement.querySelector('[data-act="bpm"]').textContent = newBpm + " bpm";
+    if (playerState === "playing")
+    {
+      player.play(steps, newBpm);
+    }
   });
   playButton.addEventListener("click", () =>
   {
@@ -2027,6 +2083,11 @@ metronomeRange.addEventListener("input", () =>
   document.getElementById("mBpm").textContent = metronomeRange.value;
 });
 metronomeBeats.addEventListener("change", drawDots);
+document.getElementById("mTempos").outerHTML = tempoButtonsHtml(null).replace('class="tempos"', 'class="tempos" id="mTempos"');
+wireTempoButtons(document.getElementById("mTempos"), metronomeRange, newBpm =>
+{
+  document.getElementById("mBpm").textContent = newBpm;
+});
 document.getElementById("mGo").addEventListener("click", () =>
 {
   if (metronomeTimer)
