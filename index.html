@@ -118,9 +118,15 @@ nav a{padding:8px 13px;font-size:15px}
 .wk.hit{background:var(--coral)!important;color:#fff}.bk.hit{background:var(--coral)!important}
 .wk.next{box-shadow:inset 0 -6px 0 var(--coral)}.bk.next{box-shadow:inset 0 -6px 0 var(--coral)}
 .fg{font:800 15px Sora,sans-serif;width:26px;height:26px;border-radius:50%;background:var(--blue);color:#fff;display:flex;align-items:center;justify-content:center;margin-bottom:6px}
-.bk .fg{width:22px;height:22px;font-size:13px}
+.fg{width:auto;min-width:30px;padding:0 6px;border-radius:99px;font-size:13px}
+.fg.left{background:var(--coral)}
+.bk .fg{min-width:24px;height:22px;font-size:11px;padding:0 4px}
+.seq small{font:700 11px Sora,sans-serif;margin-left:4px;padding:1px 5px;border-radius:99px;color:#fff;background:var(--blue)}
+.seq small.hL{background:var(--coral)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mute);margin-top:8px}
+.legend b{display:inline-block;color:#fff;border-radius:99px;padding:1px 7px;font:700 12px Sora,sans-serif;margin-right:4px}
 .kb.nolabel .lbl{visibility:hidden}
-@media(max-width:700px){.kb{--kw:38px!important;--kh:150px}.kbbox{padding:10px 8px 6px;border-radius:14px}.fg{width:22px;height:22px;font-size:13px}.wk{font-size:12px;padding-bottom:6px}}
+@media(max-width:700px){.kb{--kw:38px!important;--kh:150px}.kbbox{padding:10px 8px 6px;border-radius:14px}.fg{min-width:26px;height:22px;font-size:12px;padding:0 4px}.wk{font-size:12px;padding-bottom:6px}}
 </style>
 
 <main class="wrap" style="padding-block:28px 60px">
@@ -166,7 +172,7 @@ nav a{padding:8px 13px;font-size:15px}
           </div>
         </div>
         <div class="kbbox"><div id="tKb"></div></div>
-        <p class="muted" style="font-size:14px;margin:10px 0 0" id="tKbInfo">Yellow keys light up in order. Numbers show which finger to use.</p>
+        <div class="legend"><span><b style="background:var(--blue)">R</b>right hand</span><span><b style="background:var(--coral)">L</b>left hand</span><span>Number = finger: 1 thumb, 2 index, 3 middle, 4 ring, 5 pinky</span></div><p class="muted" style="font-size:14px;margin:8px 0 0" id="tKbInfo">Yellow keys light up in order. The label on each key shows the hand and the finger.</p>
       </div>
       <div class="card" style="margin-top:16px">
         <div class="row" style="justify-content:space-between"><h3>Your 12 weeks</h3><span class="muted" id="tPct">0%</span></div>
@@ -487,8 +493,9 @@ function isBlack(midiNumber)
   return BLACK_PCS.includes(midiNumber % 12);
 }
 
-function parseSequence(sequenceText)
+function parseSequence(sequenceText, handMode)
 {
+  const mode = handMode || "auto";
   const steps = [];
   for (const token of sequenceText.trim().split(/\s+/))
   {
@@ -501,18 +508,28 @@ function parseSequence(sequenceText)
     const beats = beatPart ? parseFloat(beatPart) : 1;
     if (notePart === "R")
     {
-      steps.push({notes:[], fingers:[], beats:beats, label:"rest"});
+      steps.push({notes:[], fingers:[], hands:[], beats:beats, label:"rest"});
       continue;
     }
     const notes = [];
     const fingers = [];
+    const hands = [];
     for (const piece of notePart.split("+"))
     {
       const [noteName, fingerText] = piece.split("/");
-      notes.push(noteToMidi(noteName));
+      const midiNumber = noteToMidi(noteName);
+      notes.push(midiNumber);
       fingers.push(fingerText ? parseInt(fingerText, 10) : null);
+      if (mode === "auto")
+      {
+        hands.push(midiNumber < 60 ? "L" : "R");
+      }
+      else
+      {
+        hands.push(mode);
+      }
     }
-    steps.push({notes:notes, fingers:fingers, beats:beats, label:notePart.split("+").map(piece => piece.split("/")[0].replace(/-?\d$/, "")).join("+")});
+    steps.push({notes:notes, fingers:fingers, hands:hands, beats:beats, label:notePart.split("+").map(piece => piece.split("/")[0].replace(/-?\d$/, "")).join("+")});
   }
   return steps;
 }
@@ -677,7 +694,7 @@ function makeKeyboard(container, lowNote, highNote, options)
       }
     }
   }
-  function mark(midiList, className, fingerList)
+  function mark(midiList, className, fingerList, handList)
   {
     midiList.forEach((midiNumber, index) =>
     {
@@ -688,11 +705,12 @@ function makeKeyboard(container, lowNote, highNote, options)
       }
       keyElement.classList.add(className || "on");
       const finger = fingerList ? fingerList[index] : null;
-      if (finger)
+      const hand = handList ? handList[index] : null;
+      if (finger || hand)
       {
         const badge = document.createElement("span");
-        badge.className = "fg";
-        badge.textContent = finger;
+        badge.className = "fg" + (hand === "L" ? " left" : "");
+        badge.textContent = (hand || "") + (finger || "");
         keyElement.insertBefore(badge, keyElement.firstChild);
       }
     });
@@ -801,7 +819,7 @@ function makePlayer(keyboard, sequenceElement, onStateChange)
       timers.push(setTimeout(() =>
       {
         keyboard.clear();
-        keyboard.mark(step.notes, "on", step.fingers);
+        keyboard.mark(step.notes, "on", step.fingers, step.hands);
         if (step.notes.length)
         {
           keyboard.reveal(step.notes[0]);
@@ -848,7 +866,7 @@ function makePlayer(keyboard, sequenceElement, onStateChange)
       return;
     }
     const step = followSteps[followIndex];
-    keyboard.mark(step.notes, "on", step.fingers);
+    keyboard.mark(step.notes, "on", step.fingers, step.hands);
     keyboard.reveal(step.notes[0]);
     paintSequence(followIndex, followIndex);
   }
@@ -882,6 +900,11 @@ function makePlayer(keyboard, sequenceElement, onStateChange)
   return {play:play, follow:follow, stop:stopAll};
 }
 
+const LEGEND_HTML = '<div class="legend"><span><b style="background:var(--blue)">R</b>right hand</span><span><b style="background:var(--coral)">L</b>left hand</span><span>Number = finger: 1 thumb, 2 index, 3 middle, 4 ring, 5 pinky</span></div>';
+function stepsFor(item)
+{
+  return parseSequence(item.seq, item.handMode || "R");
+}
 function sequenceChips(steps)
 {
   return steps.map((step, index) =>
@@ -891,7 +914,8 @@ function sequenceChips(steps)
       return '<span class="sep">|</span>';
     }
     const durationMark = step.beats >= 4 ? " ––" : step.beats >= 2 ? " –" : step.beats === 1.5 ? "." : step.beats < 1 ? "·" : "";
-    return '<span data-i="' + index + '">' + step.label + durationMark + '</span>';
+    const handText = step.notes.map((midiNumber, noteIndex) => '<small class="h' + step.hands[noteIndex] + '">' + step.hands[noteIndex] + (step.fingers[noteIndex] || "") + '</small>').join("");
+    return '<span data-i="' + index + '">' + step.label + durationMark + handText + '</span>';
   }).join("");
 }
 
@@ -899,30 +923,30 @@ const SONGS = [
   {id:"mary", title:"Mary had a little lamb", level:1, bpm:90, hand:"Right hand, thumb on middle C", chords:"C · C · G · C", seq:"E4/3 D4/2 C4/1 D4/2 | E4/3 E4/3 E4/3:2 | D4/2 D4/2 D4/2:2 | E4/3 G4/5 G4/5:2 | E4/3 D4/2 C4/1 D4/2 | E4/3 E4/3 E4/3 E4/3 | D4/2 D4/2 E4/3 D4/2 | C4/1:4"},
   {id:"ode", title:"Ode to joy", level:1, bpm:90, hand:"Right hand, thumb on middle C", chords:"C · G · C · G C", seq:"E4/3 E4/3 F4/4 G4/5 | G4/5 F4/4 E4/3 D4/2 | C4/1 C4/1 D4/2 E4/3 | E4/3:1.5 D4/2:0.5 D4/2:2 | E4/3 E4/3 F4/4 G4/5 | G4/5 F4/4 E4/3 D4/2 | C4/1 C4/1 D4/2 E4/3 | D4/2:1.5 C4/1:0.5 C4/1:2"},
   {id:"twinkle", title:"Twinkle twinkle little star", level:1, bpm:96, hand:"Right hand: thumb on C, stretch finger 5 to A", chords:"C F C | F C G C", seq:"C4/1 C4/1 G4/4 G4/4 | A4/5 A4/5 G4/4:2 | F4/3 F4/3 E4/2 E4/2 | D4/1 D4/1 C4/1:2 | G4/4 G4/4 F4/3 F4/3 | E4/2 E4/2 D4/1:2 | G4/4 G4/4 F4/3 F4/3 | E4/2 E4/2 D4/1:2 | C4/1 C4/1 G4/4 G4/4 | A4/5 A4/5 G4/4:2 | F4/3 F4/3 E4/2 E4/2 | D4/1 D4/1 C4/1:2"},
-  {id:"frere", title:"Frère Jacques", level:2, bpm:100, hand:"Right hand in C position, last line reaches down to G3", chords:"C all the way", seq:"C4/1 D4/2 E4/3 C4/1 | C4/1 D4/2 E4/3 C4/1 | E4/3 F4/4 G4/5:2 | E4/3 F4/4 G4/5:2 | G4/5:0.5 A4:0.5 G4/5:0.5 F4/4:0.5 E4/3 C4/1 | G4/5:0.5 A4:0.5 G4/5:0.5 F4/4:0.5 E4/3 C4/1 | C4/1 G3 C4/1:2 | C4/1 G3 C4/1:2"},
+  {id:"frere", title:"Frère Jacques", level:2, bpm:100, hand:"Right hand in C position, last line reaches down to G3", chords:"C all the way", seq:"C4/1 D4/2 E4/3 C4/1 | C4/1 D4/2 E4/3 C4/1 | E4/3 F4/4 G4/5:2 | E4/3 F4/4 G4/5:2 | G4/4:0.5 A4/5:0.5 G4/4:0.5 F4/3:0.5 E4/2 C4/1 | G4/4:0.5 A4/5:0.5 G4/4:0.5 F4/3:0.5 E4/2 C4/1 | C4/2 G3/1 C4/2:2 | C4/2 G3/1 C4/2:2"},
   {id:"jingle", title:"Jingle bells", level:2, bpm:110, hand:"Right hand, thumb on C", chords:"C · F C · G · C", seq:"E4/3 E4/3 E4/3:2 | E4/3 E4/3 E4/3:2 | E4/3 G4/5 C4/1:1.5 D4/2:0.5 | E4/3:4 | F4/4 F4/4 F4/4:1.5 F4/4:0.5 | F4/4 E4/3 E4/3 E4/3:0.5 E4/3:0.5 | E4/3 D4/2 D4/2 E4/3 | D4/2:2 G4/5:2 | E4/3 E4/3 E4/3:2 | E4/3 E4/3 E4/3:2 | E4/3 G4/5 C4/1:1.5 D4/2:0.5 | E4/3:4 | F4/4 F4/4 F4/4 F4/4 | F4/4 E4/3 E4/3 E4/3:0.5 E4/3:0.5 | G4/5 G4/5 F4/4 D4/2 | C4/1:4"},
   {id:"saints", title:"When the saints go marching in", level:2, bpm:110, hand:"Right hand, thumb on C", chords:"C · G · C F C G C", seq:"C4/1 E4/3 F4/4 G4/5:4 | C4/1 E4/3 F4/4 G4/5:4 | C4/1 E4/3 F4/4 G4/5:2 E4/3:2 | C4/1:2 E4/3:2 D4/2:4 | E4/3 E4/3 D4/2 C4/1:3 | C4/1 E4/3:2 G4/5:2 | G4/5 F4/4:3 | E4/3 F4/4 G4/5:2 E4/3:2 | C4/1:2 D4/2:2 C4/1:4"},
-  {id:"birthday", title:"Happy birthday", level:3, bpm:100, hand:"Starts below middle C, then stretches up. Move your hand when you need to.", chords:"C G | G C | C F | C G C", seq:"G3:0.75 G3:0.25 A3 G3 | C4 B3:2 | G3:0.75 G3:0.25 A3 G3 | D4 C4:2 | G3:0.75 G3:0.25 G4 E4 | C4 B3 A3:2 | F4:0.75 F4:0.25 E4 C4 | D4 C4:2"},
-  {id:"grace", title:"Amazing grace", level:3, bpm:84, hand:"3/4 time: count 1 2 3. Starts on G below middle C.", chords:"C F C | C G | C F C | G C", seq:"G3 | C4:2 E4:0.5 C4:0.5 | E4:2 D4 | C4:2 A3 | G3:2 G3 | C4:2 E4:0.5 C4:0.5 | E4:2 D4 | G4:3 | G4:2 E4 | G4:2 E4:0.5 C4:0.5 | E4:2 D4 | C4:2 A3 | G3:2 G3 | C4:2 E4:0.5 C4:0.5 | E4:2 D4 | C4:3"},
-  {id:"minuet", title:"Minuet in G (opening)", level:4, bpm:96, hand:"Key of G: every F is F sharp. 3/4 time.", chords:"G C G D", seq:"D5 G4:0.5 A4:0.5 B4:0.5 C5:0.5 | D5 G4 G4 | E5 C5:0.5 D5:0.5 E5:0.5 F#5:0.5 | G5 G4 G4 | C5 D5:0.5 C5:0.5 B4:0.5 A4:0.5 | B4 C5:0.5 B4:0.5 A4:0.5 G4:0.5 | F#4 G4:0.5 A4:0.5 B4:0.5 G4:0.5 | A4:3"},
-  {id:"elise", title:"Für Elise (opening)", level:4, bpm:76, hand:"Light and gentle. Eighth notes: count 1-and-2-and.", chords:"Am E Am", seq:"E5:0.5 D#5:0.5 | E5:0.5 D#5:0.5 E5:0.5 B4:0.5 D5:0.5 C5:0.5 | A4:1.5 C4:0.5 E4:0.5 A4:0.5 | B4:1.5 E4:0.5 G#4:0.5 B4:0.5 | C5:1.5 E4:0.5 E5:0.5 D#5:0.5 | E5:0.5 D#5:0.5 E5:0.5 B4:0.5 D5:0.5 C5:0.5 | A4:1.5 C4:0.5 E4:0.5 A4:0.5 | B4:1.5 E4:0.5 C5:0.5 B4:0.5 | A4:2"}
+  {id:"birthday", title:"Happy birthday", level:3, bpm:100, hand:"Starts below middle C, then stretches up. Move your hand when you need to.", chords:"C G | G C | C F | C G C", seq:"G3/1:0.75 G3/1:0.25 A3/2 G3/1 | C4/4 B3/3:2 | G3/1:0.75 G3/1:0.25 A3/2 G3/1 | D4/5 C4/4:2 | G3/1:0.75 G3/1:0.25 G4/5 E4/4 | C4/3 B3/2 A3/1:2 | F4/5:0.75 F4/5:0.25 E4/4 C4/2 | D4/3 C4/2:2"},
+  {id:"grace", title:"Amazing grace", level:3, bpm:84, hand:"3/4 time: count 1 2 3. Starts on G below middle C.", chords:"C F C | C G | C F C | G C", seq:"G3/1 | C4/3:2 E4/5:0.5 C4/3:0.5 | E4/5:2 D4/4 | C4/3:2 A3/2 | G3/1:2 G3/1 | C4/3:2 E4/5:0.5 C4/3:0.5 | E4/3:2 D4/2 | G4/5:3 | G4/5:2 E4/3 | G4/5:2 E4/3:0.5 C4/1:0.5 | E4/3:2 D4/2 | C4/1:2 A3/2 | G3/1:2 G3/1 | C4/3:2 E4/5:0.5 C4/3:0.5 | E4/5:2 D4/4 | C4/3:3"},
+  {id:"minuet", title:"Minuet in G (opening)", level:4, bpm:96, hand:"Key of G: every F is F sharp. 3/4 time.", chords:"G C G D", seq:"D5/5 G4/1:0.5 A4/2:0.5 B4/3:0.5 C5/4:0.5 | D5/5 G4/1 G4/1 | E5/3 C5/1:0.5 D5/2:0.5 E5/3:0.5 F#5/4:0.5 | G5/5 G4/1 G4/1 | C5/4 D5/5:0.5 C5/4:0.5 B4/3:0.5 A4/2:0.5 | B4/3 C5/4:0.5 B4/3:0.5 A4/2:0.5 G4/1:0.5 | F#4/2 G4/1:0.5 A4/2:0.5 B4/3:0.5 G4/1:0.5 | A4/2:3"},
+  {id:"elise", title:"Für Elise (opening)", level:4, bpm:76, hand:"Light and gentle. Eighth notes: count 1-and-2-and.", chords:"Am E Am", seq:"E5/5:0.5 D#5/4:0.5 | E5/5:0.5 D#5/4:0.5 E5/5:0.5 B4/2:0.5 D5/4:0.5 C5/3:0.5 | A4/1:1.5 C4/1:0.5 E4/2:0.5 A4/3:0.5 | B4/4:1.5 E4/1:0.5 G#4/3:0.5 B4/4:0.5 | C5/5:1.5 E4/1:0.5 E5/5:0.5 D#5/4:0.5 | E5/5:0.5 D#5/4:0.5 E5/5:0.5 B4/2:0.5 D5/4:0.5 C5/3:0.5 | A4/1:1.5 C4/1:0.5 E4/2:0.5 A4/3:0.5 | B4/4:1.5 E4/1:0.5 C5/4:0.5 B4/3:0.5 | A4/2:2"}
 ];
 
 const EXERCISES = [
-  {id:"five-r", title:"Five fingers, right hand", tag:"Week 1", bpm:70, tip:"Thumb on middle C. Each finger gets its own key. Keep the other fingers resting lightly on their keys.", seq:"C4/1 D4/2 E4/3 F4/4 G4/5 | F4/4 E4/3 D4/2 C4/1:2 | C4/1 D4/2 E4/3 F4/4 G4/5 | F4/4 E4/3 D4/2 C4/1:2"},
-  {id:"five-l", title:"Five fingers, left hand", tag:"Week 2", bpm:70, tip:"Left pinky on the C below middle C. The left thumb ends on G.", seq:"C3/5 D3/4 E3/3 F3/2 G3/1 | F3/2 E3/3 D3/4 C3/5:2 | C3/5 D3/4 E3/3 F3/2 G3/1 | F3/2 E3/3 D3/4 C3/5:2"},
-  {id:"mirror", title:"Both hands together", tag:"Week 3", bpm:60, tip:"Both hands play the same notes, one octave apart. Left pinky on C3, right thumb on C4. Notice that the finger numbers are opposite.", seq:"C3/5+C4/1 D3/4+D4/2 E3/3+E4/3 F3/2+F4/4 G3/1+G4/5 | F3/2+F4/4 E3/3+E4/3 D3/4+D4/2 C3/5+C4/1:2"},
-  {id:"thirds", title:"Skipping thirds", tag:"Week 3", bpm:70, tip:"Skip one key each time: 1-3, 2-4, 3-5. This trains finger independence.", seq:"C4/1 E4/3 D4/2 F4/4 | E4/3 G4/5 F4/4 D4/2 | E4/3 C4/1 D4/2 B3 | C4/1:2"},
-  {id:"hanon", title:"Hanon no. 1 (first steps)", tag:"Week 5", bpm:60, tip:"A famous finger workout. The pattern moves up one key each group. Keep every note even and the same loudness.", seq:"C4/1 E4/2 F4/3 G4/4 A4/5 G4/4 F4/3 E4/2 | D4/1 F4/2 G4/3 A4/4 B4/5 A4/4 G4/3 F4/2 | E4/1 G4/2 A4/3 B4/4 C5/5 B4/4 A4/3 G4/2 | F4/1 A4/2 B4/3 C5/4 D5/5 C5/4 B4/3 A4/2 | G4/1:4"},
-  {id:"scale-c-r", title:"C major scale, right hand", tag:"Week 5", bpm:60, tip:"After finger 3 on E, the thumb passes under to F. Coming down, finger 3 crosses over the thumb.", seq:"C4/1 D4/2 E4/3 F4/1 G4/2 A4/3 B4/4 C5/5 | B4/4 A4/3 G4/2 F4/1 E4/3 D4/2 C4/1:2"},
-  {id:"scale-c-l", title:"C major scale, left hand", tag:"Week 6", bpm:60, tip:"Pinky starts. After the thumb on G, finger 3 crosses over to A.", seq:"C3/5 D3/4 E3/3 F3/2 G3/1 A3/3 B3/2 C4/1 | B3/2 A3/3 G3/1 F3/2 E3/3 D3/4 C3/5:2"},
-  {id:"scale-am", title:"A minor scale, right hand", tag:"Week 6", bpm:60, tip:"All white keys from A to A. Same fingering as C major: thumb under after finger 3.", seq:"A3/1 B3/2 C4/3 D4/1 E4/2 F4/3 G4/4 A4/5 | G4/4 F4/3 E4/2 D4/1 C4/3 B3/2 A3/1:2"},
-  {id:"scale-g", title:"G major scale, right hand", tag:"Week 8", bpm:60, tip:"One black key: F sharp, played with finger 4.", seq:"G4/1 A4/2 B4/3 C5/1 D5/2 E5/3 F#5/4 G5/5 | F#5/4 E5/3 D5/2 C5/1 B4/3 A4/2 G4/1:2"},
-  {id:"scale-f", title:"F major scale, right hand", tag:"Week 11", bpm:60, tip:"The odd one: finger 4 plays B flat, then the thumb goes under to C.", seq:"F4/1 G4/2 A4/3 Bb4/4 C5/1 D5/2 E5/3 F5/4 | E5/3 D5/2 C5/1 Bb4/4 A4/3 G4/2 F4/1:2"},
-  {id:"chords-lh", title:"Left-hand chords C, F, G", tag:"Week 4", bpm:60, tip:"Fingers 5-3-1 for C and G chords. For F, keep the C on top with your thumb (5-2-1) so the hand barely moves.", seq:"C3/5+E3/3+G3/1:4 | C3/5+F3/2+A3/1:4 | B2/5+D3/3+G3/1:4 | C3/5+E3/3+G3/1:4"},
-  {id:"broken", title:"Broken chords", tag:"Week 9", bpm:72, tip:"Play the chord one note at a time: bottom, middle, top, middle. This is the base of many accompaniments.", seq:"C3/5 E3/3 G3/1 E3/3 | C3/5 F3/2 A3/1 F3/2 | B2/5 D3/3 G3/1 D3/3 | C3/5 E3/3 G3/1:2"},
-  {id:"alberti", title:"Alberti bass", tag:"Week 10", bpm:72, tip:"Bottom, top, middle, top. Mozart used it everywhere. Keep the wrist loose and let it rock a little.", seq:"C3/5:0.5 G3/1:0.5 E3/3:0.5 G3/1:0.5 C3/5:0.5 G3/1:0.5 E3/3:0.5 G3/1:0.5 | C3/5:0.5 A3/1:0.5 F3/2:0.5 A3/1:0.5 C3/5:0.5 A3/1:0.5 F3/2:0.5 A3/1:0.5 | B2/5:0.5 G3/1:0.5 D3/3:0.5 G3/1:0.5 B2/5:0.5 G3/1:0.5 D3/3:0.5 G3/1:0.5 | C3/5+E3/3+G3/1:2"},
-  {id:"together", title:"Hands together: melody and bass", tag:"Week 4", bpm:60, tip:"The left hand holds a long C while the right hand plays the tune. Start very slowly.", seq:"C3/5+E4/3 D4/2 C4/1 D4/2 | C3/5+E4/3 E4/3 E4/3:2 | G3/1+D4/2 D4/2 D4/2:2 | C3/5+E4/3 G4/5 G4/5:2 | C3/5+E4/3 D4/2 C4/1 D4/2 | C3/5+E4/3 E4/3 E4/3 E4/3 | G3/1+D4/2 D4/2 E4/3 D4/2 | C3/5+C4/1:4"}
+  {id:"five-r", handMode:"R", title:"Five fingers, right hand", tag:"Week 1", bpm:70, tip:"Thumb on middle C. Each finger gets its own key. Keep the other fingers resting lightly on their keys.", seq:"C4/1 D4/2 E4/3 F4/4 G4/5 | F4/4 E4/3 D4/2 C4/1:2 | C4/1 D4/2 E4/3 F4/4 G4/5 | F4/4 E4/3 D4/2 C4/1:2"},
+  {id:"five-l", handMode:"L", title:"Five fingers, left hand", tag:"Week 2", bpm:70, tip:"Left pinky on the C below middle C. The left thumb ends on G.", seq:"C3/5 D3/4 E3/3 F3/2 G3/1 | F3/2 E3/3 D3/4 C3/5:2 | C3/5 D3/4 E3/3 F3/2 G3/1 | F3/2 E3/3 D3/4 C3/5:2"},
+  {id:"mirror", handMode:"auto", title:"Both hands together", tag:"Week 3", bpm:60, tip:"Both hands play the same notes, one octave apart. Left pinky on C3, right thumb on C4. Notice that the finger numbers are opposite.", seq:"C3/5+C4/1 D3/4+D4/2 E3/3+E4/3 F3/2+F4/4 G3/1+G4/5 | F3/2+F4/4 E3/3+E4/3 D3/4+D4/2 C3/5+C4/1:2"},
+  {id:"thirds", handMode:"R", title:"Skipping thirds", tag:"Week 3", bpm:70, tip:"Skip one key each time: 1-3, 2-4, 3-5. This trains finger independence.", seq:"C4/1 E4/3 D4/2 F4/4 | E4/3 G4/5 F4/4 D4/2 | E4/3 C4/1 D4/2 B3/1 | C4/2:2"},
+  {id:"hanon", handMode:"R", title:"Hanon no. 1 (first steps)", tag:"Week 5", bpm:60, tip:"A famous finger workout. The pattern moves up one key each group. Keep every note even and the same loudness.", seq:"C4/1 E4/2 F4/3 G4/4 A4/5 G4/4 F4/3 E4/2 | D4/1 F4/2 G4/3 A4/4 B4/5 A4/4 G4/3 F4/2 | E4/1 G4/2 A4/3 B4/4 C5/5 B4/4 A4/3 G4/2 | F4/1 A4/2 B4/3 C5/4 D5/5 C5/4 B4/3 A4/2 | G4/1:4"},
+  {id:"scale-c-r", handMode:"R", title:"C major scale, right hand", tag:"Week 5", bpm:60, tip:"After finger 3 on E, the thumb passes under to F. Coming down, finger 3 crosses over the thumb.", seq:"C4/1 D4/2 E4/3 F4/1 G4/2 A4/3 B4/4 C5/5 | B4/4 A4/3 G4/2 F4/1 E4/3 D4/2 C4/1:2"},
+  {id:"scale-c-l", handMode:"L", title:"C major scale, left hand", tag:"Week 6", bpm:60, tip:"Pinky starts. After the thumb on G, finger 3 crosses over to A.", seq:"C3/5 D3/4 E3/3 F3/2 G3/1 A3/3 B3/2 C4/1 | B3/2 A3/3 G3/1 F3/2 E3/3 D3/4 C3/5:2"},
+  {id:"scale-am", handMode:"R", title:"A minor scale, right hand", tag:"Week 6", bpm:60, tip:"All white keys from A to A. Same fingering as C major: thumb under after finger 3.", seq:"A3/1 B3/2 C4/3 D4/1 E4/2 F4/3 G4/4 A4/5 | G4/4 F4/3 E4/2 D4/1 C4/3 B3/2 A3/1:2"},
+  {id:"scale-g", handMode:"R", title:"G major scale, right hand", tag:"Week 8", bpm:60, tip:"One black key: F sharp, played with finger 4.", seq:"G4/1 A4/2 B4/3 C5/1 D5/2 E5/3 F#5/4 G5/5 | F#5/4 E5/3 D5/2 C5/1 B4/3 A4/2 G4/1:2"},
+  {id:"scale-f", handMode:"R", title:"F major scale, right hand", tag:"Week 11", bpm:60, tip:"The odd one: finger 4 plays B flat, then the thumb goes under to C.", seq:"F4/1 G4/2 A4/3 Bb4/4 C5/1 D5/2 E5/3 F5/4 | E5/3 D5/2 C5/1 Bb4/4 A4/3 G4/2 F4/1:2"},
+  {id:"chords-lh", handMode:"L", title:"Left-hand chords C, F, G", tag:"Week 4", bpm:60, tip:"Fingers 5-3-1 for C and G chords. For F, keep the C on top with your thumb (5-2-1) so the hand barely moves.", seq:"C3/5+E3/3+G3/1:4 | C3/5+F3/2+A3/1:4 | B2/5+D3/3+G3/1:4 | C3/5+E3/3+G3/1:4"},
+  {id:"broken", handMode:"L", title:"Broken chords", tag:"Week 9", bpm:72, tip:"Play the chord one note at a time: bottom, middle, top, middle. This is the base of many accompaniments.", seq:"C3/5 E3/3 G3/1 E3/3 | C3/5 F3/2 A3/1 F3/2 | B2/5 D3/3 G3/1 D3/3 | C3/5 E3/3 G3/1:2"},
+  {id:"alberti", handMode:"L", title:"Alberti bass", tag:"Week 10", bpm:72, tip:"Bottom, top, middle, top. Mozart used it everywhere. Keep the wrist loose and let it rock a little.", seq:"C3/5:0.5 G3/1:0.5 E3/3:0.5 G3/1:0.5 C3/5:0.5 G3/1:0.5 E3/3:0.5 G3/1:0.5 | C3/5:0.5 A3/1:0.5 F3/2:0.5 A3/1:0.5 C3/5:0.5 A3/1:0.5 F3/2:0.5 A3/1:0.5 | B2/5:0.5 G3/1:0.5 D3/3:0.5 G3/1:0.5 B2/5:0.5 G3/1:0.5 D3/3:0.5 G3/1:0.5 | C3/5+E3/3+G3/1:2"},
+  {id:"together", handMode:"auto", title:"Hands together: melody and bass", tag:"Week 4", bpm:60, tip:"The left hand holds a long C while the right hand plays the tune. Start very slowly.", seq:"C3/5+E4/3 D4/2 C4/1 D4/2 | C3/5+E4/3 E4/3 E4/3:2 | G3/1+D4/2 D4/2 D4/2:2 | C3/5+E4/3 G4/5 G4/5:2 | C3/5+E4/3 D4/2 C4/1 D4/2 | C3/5+E4/3 E4/3 E4/3 E4/3 | G3/1+D4/2 D4/2 E4/3 D4/2 | C3/5+C4/1:4"}
 ];
 
 const LESSONS = [
@@ -1265,10 +1289,10 @@ function renderToday()
   todayKeyboard.clear();
   if (todayItem)
   {
-    const firstStep = parseSequence(todayItem.seq).find(step => !step.bar && step.notes.length);
+    const firstStep = stepsFor(todayItem).find(step => !step.bar && step.notes.length);
     if (firstStep)
     {
-      todayKeyboard.mark(firstStep.notes, "on", firstStep.fingers);
+      todayKeyboard.mark(firstStep.notes, "on", firstStep.fingers, firstStep.hands);
       setTimeout(() => todayKeyboard.reveal(firstStep.notes[0]), 50);
     }
   }
@@ -1334,7 +1358,7 @@ document.getElementById("tPlay").addEventListener("click", () =>
     todayPlayer.stop();
     return;
   }
-  todayPlayer.play(parseSequence(todayItem.seq), todayItem.bpm);
+  todayPlayer.play(stepsFor(todayItem), todayItem.bpm);
 });
 document.getElementById("tFollow").addEventListener("click", () =>
 {
@@ -1348,7 +1372,7 @@ document.getElementById("tFollow").addEventListener("click", () =>
     return;
   }
   document.getElementById("tKbInfo").textContent = micOn ? "Play the yellow key on your synth. The app is listening." : "Tap the yellow key, or turn on Listen to my keyboard and play it on your synth.";
-  todayPlayer.follow(parseSequence(todayItem.seq));
+  todayPlayer.follow(stepsFor(todayItem));
 });
 document.getElementById("tDone").addEventListener("click", () =>
 {
@@ -1437,8 +1461,8 @@ function makeLibrary(listId, cardId, items, metaFn, bodyFn)
 function practiceCard(cardElement, item, subtitle)
 {
   stopAllPlayers();
-  const steps = parseSequence(item.seq);
-  cardElement.innerHTML = '<span class="tag">' + subtitle + '</span><h3 style="margin:10px 0 4px;font-size:24px">' + item.title + '</h3><p class="muted" style="margin:0">' + (item.tip || item.hand) + '</p>' + (item.chords ? '<p style="margin:8px 0 0;font-size:15px"><b>Left hand chords:</b> ' + item.chords + '</p>' : '') + '<div class="ctrl"><button class="sun" data-act="play">Play it</button><button data-act="follow">Follow me</button><label for="tempo-' + item.id + '">Tempo</label><input type="range" id="tempo-' + item.id + '" min="40" max="160" step="1" value="' + item.bpm + '"><span data-act="bpm" style="font-weight:700">' + item.bpm + ' bpm</span></div><div class="kbbox"><div data-act="kb"></div></div><div class="seq" data-act="seq">' + sequenceChips(steps) + '</div><p class="muted" data-act="msg" aria-live="polite" style="margin:10px 0 0;font-size:14px"></p>';
+  const steps = stepsFor(item);
+  cardElement.innerHTML = '<span class="tag">' + subtitle + '</span><h3 style="margin:10px 0 4px;font-size:24px">' + item.title + '</h3><p class="muted" style="margin:0">' + (item.tip || item.hand) + '</p>' + (item.chords ? '<p style="margin:8px 0 0;font-size:15px"><b>Left hand chords:</b> ' + item.chords + '</p>' : '') + '<div class="ctrl"><button class="sun" data-act="play">Play it</button><button data-act="follow">Follow me</button><label for="tempo-' + item.id + '">Tempo</label><input type="range" id="tempo-' + item.id + '" min="40" max="160" step="1" value="' + item.bpm + '"><span data-act="bpm" style="font-weight:700">' + item.bpm + ' bpm</span></div><div class="kbbox"><div data-act="kb"></div></div>' + LEGEND_HTML + '<div class="seq" data-act="seq">' + sequenceChips(steps) + '</div><p class="muted" data-act="msg" aria-live="polite" style="margin:10px 0 0;font-size:14px"></p>';
   const keyboard = makeKeyboard(cardElement.querySelector('[data-act="kb"]'), "C3", "C6");
   const playButton = cardElement.querySelector('[data-act="play"]');
   const followButton = cardElement.querySelector('[data-act="follow"]');
@@ -1483,7 +1507,7 @@ function practiceCard(cardElement, item, subtitle)
   const firstStep = steps.find(step => !step.bar && step.notes.length);
   if (firstStep)
   {
-    keyboard.mark(firstStep.notes, "on", firstStep.fingers);
+    keyboard.mark(firstStep.notes, "on", firstStep.fingers, firstStep.hands);
     setTimeout(() => keyboard.reveal(firstStep.notes[0]), 30);
   }
 }
@@ -1553,7 +1577,7 @@ function renderChord(withSound)
   document.getElementById("chNotes").textContent = "Notes: " + chord.notes.map(midiNumber => NOTE_NAMES[midiNumber % 12]).join(" – ");
   document.getElementById("chRecipe").textContent = type.recipe;
   chordKeyboard.clear();
-  chordKeyboard.mark(chord.notes, "on", chordFingers(chord.notes.length, chord.hand));
+  chordKeyboard.mark(chord.notes, "on", chordFingers(chord.notes.length, chord.hand), chord.notes.map(() => chord.hand.toUpperCase()));
   chordKeyboard.reveal(chord.notes[1]);
   if (withSound)
   {
@@ -1598,8 +1622,8 @@ document.getElementById("progs").addEventListener("click", event =>
       const notes = chordNotes(rootPc, chord[1], chord[3] || 0, 60);
       const bassNote = 36 + rootPc;
       chordKeyboard.clear();
-      chordKeyboard.mark(notes, "on", chordFingers(notes.length, "r"));
-      chordKeyboard.mark([bassNote + 12], "on2", [5]);
+      chordKeyboard.mark(notes, "on", chordFingers(notes.length, "r"), notes.map(() => "R"));
+      chordKeyboard.mark([bassNote + 12], "on2", [5], ["L"]);
       chordKeyboard.reveal(bassNote + 12);
       notes.forEach(midiNumber => playTone(midiNumber, 1.4, 0.18));
       playTone(bassNote, 1.6, 0.25);
@@ -1673,11 +1697,11 @@ function staffSvg(notesToDraw, clef, options)
 
 const NOTE_PATH = {
   t:[
-    ["C4","This is middle C. It sits on its own short line, just below the staff. On your keyboard it's the C nearest the middle."],
-    ["D4","One step up from C is D. Each step up the staff is the next letter. D hangs just under the bottom line."],
-    ["E4","E sits right on the bottom line."],
-    ["F4","F sits in the first space, between the bottom two lines."],
-    ["G4","G is on the second line. The treble clef curls around this line, which is why it's also called the G clef."],
+    ["C4","This is middle C. It sits on its own short line, just below the staff. On your keyboard it's the C nearest the middle.","R1"],
+    ["D4","One step up from C is D. Each step up the staff is the next letter. D hangs just under the bottom line.","R2"],
+    ["E4","E sits right on the bottom line.","R3"],
+    ["F4","F sits in the first space, between the bottom two lines.","R4"],
+    ["G4","G is on the second line. The treble clef curls around this line, which is why it's also called the G clef.","R5"],
     ["A4","A is in the second space."],
     ["B4","B is on the middle line."],
     ["C5","Another C, one octave above middle C. It sits in the third space."],
@@ -1686,11 +1710,11 @@ const NOTE_PATH = {
     ["F5","F is on the top line. The lines from the bottom are E G B D F. A way to remember them: Every Good Boy Does Fine."]
   ],
   b:[
-    ["C4","Middle C again. In the bass staff it sits on a short line just above the staff. It's the same key on your keyboard."],
-    ["B3","Going down a step gives the letter before: B. It sits just above the top line."],
-    ["A3","A is on the top line."],
-    ["G3","G is in the top space."],
-    ["F3","F is on the fourth line. The two dots of the bass clef sit around this line, which is why it's called the F clef."],
+    ["C4","Middle C again. In the bass staff it sits on a short line just above the staff. It's the same key on your keyboard.","L1"],
+    ["B3","Going down a step gives the letter before: B. It sits just above the top line.","L2"],
+    ["A3","A is on the top line.","L3"],
+    ["G3","G is in the top space.","L4"],
+    ["F3","F is on the fourth line. The two dots of the bass clef sit around this line, which is why it's called the F clef.","L5"],
     ["E3","E is in the third space."],
     ["D3","D is on the middle line."],
     ["C3","C, one octave below middle C, sits in the second space."],
@@ -1733,7 +1757,7 @@ function renderLearn()
   const clef = quizClef();
   const path = NOTE_PATH[clef];
   const step = quizStepByClef[clef];
-  const [noteName, explanation] = path[step];
+  const [noteName, explanation, handFinger] = path[step];
   const midiNumber = noteToMidi(noteName);
   document.getElementById("qStepNo").textContent = "Note " + (step + 1) + " of " + path.length;
   document.getElementById("qNoteName").textContent = noteName.replace(/\d/, "");
@@ -1743,9 +1767,17 @@ function renderLearn()
   drawStaffNotes(midiNumber, true);
   quizKeyboard.clear();
   quizKeyboard.mark(learnedNotes().map(entry => noteToMidi(entry[0])).filter(note => note !== midiNumber), "on2");
-  quizKeyboard.mark([midiNumber], "on");
+  if (handFinger)
+  {
+    quizKeyboard.mark([midiNumber], "on", [parseInt(handFinger.slice(1), 10)], [handFinger[0]]);
+  }
+  else
+  {
+    quizKeyboard.mark([midiNumber], "on");
+  }
   quizKeyboard.reveal(midiNumber);
-  document.getElementById("qKbInfo").textContent = "Yellow is the new note. Blue keys are the ones you've already learned. Play the yellow one on your synth.";
+  const handWord = handFinger ? (handFinger[0] === "R" ? "right hand" : "left hand") + ", finger " + handFinger.slice(1) + ". " : "";
+  document.getElementById("qKbInfo").textContent = (handFinger ? "Play it with your " + handWord : "Any finger is fine for this one. ") + "Yellow is the new note, blue keys are the ones you've learned.";
 }
 function newQuestion()
 {
