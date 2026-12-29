@@ -42,79 +42,44 @@ html{scroll-padding-top:130px}
 <body>
 
 <style>
-header{background:var(--blue);color:#fff}
-header .top{display:flex;flex-wrap:wrap;gap:16px;align-items:end;justify-content:space-between;padding-block:28px 18px}
-header h1{font-size:clamp(34px,6vw,52px);font-weight:800;letter-spacing:-.02em}
-header p{margin:6px 0 0;opacity:.92}
-.stats{display:flex;gap:10px;flex-wrap:wrap}
-.stat{background:rgba(255,255,255,.14);border-radius:14px;padding:8px 14px;min-width:92px}
-.stat b{display:block;font:800 24px/1.1 Sora,sans-serif}
-.stat span{font-size:13px;opacity:.9}
-nav{display:flex;gap:6px;overflow-x:auto;padding-bottom:14px;scrollbar-width:none}
-nav a{flex:none;color:#fff;text-decoration:none;font-weight:600;padding:10px 16px;border-radius:99px;min-height:44px;display:flex;align-items:center;gap:6px}
+.topbar{background:var(--blue);color:#fff;position:sticky;top:0;z-index:20}
+.hbar{display:flex;align-items:center;gap:14px;min-height:64px}
+.brand{font:800 20px Sora,sans-serif;letter-spacing:-.01em;white-space:nowrap;color:#fff;text-decoration:none}
+nav{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;flex:1 1 auto}
+nav a{flex:none;color:#fff;text-decoration:none;font-weight:600;font-size:15px;padding:8px 13px;border-radius:99px;min-height:40px;display:flex;align-items:center}
 nav a[aria-current=page]{background:var(--sun);color:var(--sun-ink)}
 nav a:not([aria-current=page]):hover{background:rgba(255,255,255,.16)}
-.micbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding-bottom:16px;font-size:14px}
-.micbar button{background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.35);min-height:40px}
-.micbar button[aria-pressed=true]{background:var(--coral);border-color:var(--coral)}
-.authbox{margin-left:auto;display:flex;gap:10px;align-items:center;font-size:14px}
-.heard{font:700 15px Sora,sans-serif;background:rgba(255,255,255,.14);padding:6px 12px;border-radius:99px}
-.navbar{background:var(--blue);position:sticky;top:0;z-index:20}
-.navrow{display:flex;align-items:center;gap:10px}
-.navrow nav{flex:1 1 auto}
-.gtimer{flex:none;display:flex;align-items:center;gap:8px;color:#fff;background:rgba(255,255,255,.14);border-radius:99px;padding:4px 4px 4px 12px;margin-bottom:14px}
-.gtimer b{font:800 17px Sora,sans-serif;font-variant-numeric:tabular-nums;min-width:44px}
-.gdot{width:10px;height:10px;border-radius:50%;background:var(--sun);animation:gp 1.2s ease-in-out infinite}
+.tools{display:flex;align-items:center;gap:8px;flex:none;margin-left:auto}
+.icbtn{width:40px;height:40px;min-height:40px;padding:0;border-radius:50%;border:0;background:rgba(255,255,255,.16);color:#fff;display:flex;align-items:center;justify-content:center;font:700 14px Sora,sans-serif}
+.icbtn svg{width:20px;height:20px}
+.icbtn:hover{background:rgba(255,255,255,.28)}
+.icbtn[aria-pressed=true]{background:var(--coral)}
+.icbtn.acct.in{background:var(--sun);color:var(--sun-ink)}
+.heard{font:700 13px Sora,sans-serif;background:rgba(255,255,255,.16);padding:6px 10px;border-radius:99px;white-space:nowrap}
+.gtimer{display:flex;align-items:center;gap:6px;color:#fff;background:rgba(255,255,255,.16);border-radius:99px;height:40px;padding:0 12px}
+.gtimer svg{width:16px;height:16px}
+.gtimer b{font:800 15px Sora,sans-serif;font-variant-numeric:tabular-nums}
+.gdot{width:8px;height:8px;border-radius:50%;background:var(--sun);animation:gp 1.2s ease-in-out infinite}
 .gtimer.paused .gdot{background:rgba(255,255,255,.4);animation:none}
 @keyframes gp{50%{opacity:.35}}
-.gtimer .gst{font-size:12px;opacity:.85;padding-right:10px}
-.gtimer button{min-height:36px;min-width:36px;padding:0;border-radius:50%;background:rgba(255,255,255,.18);color:#fff;border:0;font-size:12px}
-.gmsg{margin:0;padding:0 0 12px;color:#fff;font-weight:600;font-size:14px}
+.gmsg{margin:0;padding:0 0 10px;color:#fff;font-weight:600;font-size:14px}
+.planstats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:16px;max-width:620px}
+.planstats .stat{background:var(--soft);border-radius:14px;padding:10px 14px}
+.planstats .stat b{display:block;font:800 26px/1.1 Sora,sans-serif;color:var(--blue)}
+.planstats .stat span{font-size:13px;color:var(--mute)}
+@media(max-width:860px){.hbar{flex-wrap:wrap;gap:6px 10px;padding-top:8px}nav{order:3;flex:1 1 100%;margin-inline:-16px;padding:0 16px 8px}.brand{font-size:18px}}
+@media(max-width:420px){.planstats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .cdwrap{position:relative;height:0;z-index:6}
 .cd{position:absolute;left:50%;top:18px;transform:translateX(-50%);background:var(--coral);color:#fff;font:800 64px/1 Sora,sans-serif;width:110px;height:110px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 8px 24px rgba(0,0,0,.25)}
 .cd small{font:600 12px Inter,sans-serif;margin-top:2px}
-@media(max-width:700px){.cd{width:84px;height:84px;font-size:46px;top:10px}.navrow nav{margin-right:0;padding-right:6px}.navrow{gap:6px}.gtimer{margin-bottom:8px;padding-left:10px}.gtimer .gst{padding-right:8px}.gtimer b{font-size:15px;min-width:38px}}
-@media(max-width:700px){
-header .top{padding-block:18px 12px;gap:12px}
-header h1{font-size:30px}
-header p{font-size:14px;margin-top:2px}
-.stats{width:100%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
-.stat{min-width:0;padding:6px 8px;border-radius:10px}
-.stat b{font-size:19px}
-.stat span{font-size:11px;line-height:1.2;display:block}
-nav{padding-bottom:8px;padding-top:6px;margin-inline:-16px;padding-inline:16px}
-nav a{padding:8px 13px;font-size:15px}
-.micbar{padding-bottom:12px}
-#micInfo{display:none}
-}
+@media(max-width:700px){.cd{width:84px;height:84px;font-size:46px;top:10px}}
 </style>
-<header>
-  <div class="wrap">
-    <div class="top">
-      <div>
-        <h1>Piano coach</h1>
-        <p>30 minutes a day · 12 weeks · built for your Yamaha PSR-410</p>
-      </div>
-      <div class="stats" aria-live="polite">
-        <div class="stat"><b id="sWeek">1</b><span>week of 12</span></div>
-        <div class="stat"><b id="sDays">0</b><span>days done</span></div>
-        <div class="stat"><b id="sStreak">0</b><span>day streak</span></div>
-        <div class="stat"><b id="sMin">0</b><span>minutes</span></div>
-      </div>
-    </div>
-    <div class="micbar">
-      <button id="micBtn" aria-pressed="false">Listen to my keyboard</button>
-      <span id="micInfo">Turn on the microphone and the app hears the notes you play on your synth.</span>
-      <span class="heard hide" id="heard">…</span>
-      <span class="authbox"><button id="authBtn" class="hide">Log in</button><span id="authUser"></span></span>
-    </div>
-  </div>
-</header>
-  <div class="navbar"><div class="wrap">
-    <div class="navrow">
+<header class="topbar">
+  <div class="wrap hbar">
+    <a class="brand" href="#today">Piano coach</a>
     <nav id="nav" aria-label="Sections">
       <a href="#today">Today</a>
-      <a href="#plan">12-week plan</a>
+      <a href="#plan">Plan</a>
       <a href="#songs">Songs</a>
       <a href="#hands">Hands</a>
       <a href="#chords">Chords</a>
@@ -122,14 +87,17 @@ nav a{padding:8px 13px;font-size:15px}
       <a href="#keyboard">Keyboard</a>
       <a href="#guide">Guide</a>
     </nav>
-    <div id="gTimer" class="gtimer hide" aria-live="off">
-      <span class="gdot" id="gDot" aria-hidden="true"></span>
-      <b id="gTime">0:00</b>
-      <span class="gst" id="gState">today</span>
+    <div class="tools">
+      <div id="gTimer" class="gtimer hide" aria-live="off"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><b id="gTime">0:00</b><span class="gdot" id="gDot" aria-hidden="true"></span><span class="sr-only" id="gState">today</span></div>
+      <span class="heard hide" id="heard">…</span>
+      <button id="micBtn" class="icbtn" aria-pressed="false" aria-label="Listen to my keyboard" title="Listen to my keyboard: the app hears the notes you play"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v4M8 21h8"/></svg></button>
+      <button id="authBtn" class="icbtn acct hide" aria-label="Log in to save progress" title="Log in to save progress"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></button>
+      <span id="authUser" class="sr-only"></span>
+      <span id="micInfo" class="sr-only"></span>
     </div>
-    </div>
-    <p id="gMsg" class="gmsg hide" aria-live="polite"></p>
-  </div></div>
+  </div>
+  <div class="wrap"><p id="gMsg" class="gmsg hide" aria-live="polite"></p></div>
+</header>
 
 
 <style>
@@ -268,6 +236,12 @@ body.has-foot{padding-bottom:120px}
 </style>
 <section id="v-plan" class="view hide">
   <h2>12-week plan</h2>
+  <div class="planstats" aria-live="polite">
+    <div class="stat"><b id="sWeek">1</b><span>week of 12</span></div>
+    <div class="stat"><b id="sDays">0</b><span>days done</span></div>
+    <div class="stat"><b id="sStreak">0</b><span>day streak</span></div>
+    <div class="stat"><b id="sMin">0</b><span>minutes</span></div>
+  </div>
   <p class="muted" style="max-width:70ch">Six practice days a week plus one review day. Each session is 30 minutes. Tap a day to open it on the Today page.</p>
   <div class="grid" id="planGrid" style="margin-top:20px"></div>
 </section>
@@ -2650,7 +2624,7 @@ micButton.addEventListener("click", async () =>
       micStream.getTracks().forEach(track => track.stop());
     }
     micButton.setAttribute("aria-pressed", "false");
-    micButton.textContent = "Listen to my keyboard";
+    micButton.title = "Listen to my keyboard: the app hears the notes you play";
     document.getElementById("heard").classList.add("hide");
     document.getElementById("micInfo").textContent = "Listening is off.";
     return;
@@ -2666,16 +2640,17 @@ micButton.addEventListener("click", async () =>
     source.connect(micAnalyser);
     micOn = true;
     micButton.setAttribute("aria-pressed", "true");
-    micButton.textContent = "Listening · tap to stop";
+    micButton.title = "Listening. Tap to stop";
     document.getElementById("micInfo").textContent = "Play one note at a time on your synth.";
     const heardLabel = document.getElementById("heard");
     heardLabel.classList.remove("hide");
-    heardLabel.textContent = "Waiting for a note…";
+    heardLabel.textContent = "Listening…";
     micLoop();
   }
   catch (error)
   {
     document.getElementById("micInfo").textContent = "The microphone isn't available here. Tap the keys on screen instead.";
+    showSessionMessage("The microphone isn't available here. Tap the keys on screen instead.");
   }
 });
 
@@ -3009,6 +2984,7 @@ function loadScript(sourceUrl)
   catch (error)
   {
     authInfo.textContent = "Login is unavailable right now.";
+    showSessionMessage("Login is unavailable right now.");
     return;
   }
   const authClient = await window.auth0.createAuth0Client({
@@ -3028,6 +3004,7 @@ function loadScript(sourceUrl)
     catch (error)
     {
       authInfo.textContent = "Login didn't finish. Please try again.";
+    showSessionMessage("Login didn't finish. Please try again.");
     }
     history.replaceState(null, "", location.pathname + location.hash);
   }
@@ -3035,13 +3012,18 @@ function loadScript(sourceUrl)
   const isLoggedIn = await authClient.isAuthenticated();
   if (!isLoggedIn)
   {
-    authButton.textContent = "Log in to save progress";
-    authInfo.textContent = "Progress is saved on this device only.";
+    authInfo.textContent = "Progress is saved on this device only. Log in to save it to your account.";
+    authButton.title = "Log in to save progress";
     authButton.onclick = () => authClient.loginWithRedirect();
     return;
   }
   const profile = await authClient.getUser();
-  authButton.textContent = "Log out";
+  const displayName = profile && (profile.name || profile.email) ? (profile.name || profile.email) : "";
+  const initials = displayName.split(/[\s@.]+/).filter(Boolean).slice(0, 2).map(part => part[0].toUpperCase()).join("") || "✓";
+  authButton.textContent = initials;
+  authButton.classList.add("in");
+  authButton.setAttribute("aria-label", "Log out " + displayName);
+  authButton.title = "Saving to your account" + (displayName ? " (" + displayName + ")" : "") + ". Tap to log out.";
   authButton.onclick = () => authClient.logout({logoutParams:{returnTo:location.origin + "/"}});
   authInfo.textContent = "Saving to your account" + (profile && profile.name ? " · " + profile.name : "");
   async function apiRequest(method, body)
@@ -3071,6 +3053,7 @@ function loadScript(sourceUrl)
   catch (error)
   {
     authInfo.textContent = "Couldn't reach your saved progress. It's still saved on this device.";
+    showSessionMessage("Couldn't reach your saved progress. It's still saved on this device.");
   }
 })();
 }
