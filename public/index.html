@@ -1793,10 +1793,15 @@ document.getElementById("tPause").addEventListener("click", () =>
 });
 document.getElementById("tSteps").addEventListener("click", event =>
 {
-  const button = event.target.closest("[data-step]");
-  if (button)
+  const button = event.target.closest("button.sh[data-step]");
+  if (!button)
   {
-    goToStep(parseInt(button.dataset.step, 10));
+    return;
+  }
+  const stepIndex = parseInt(button.dataset.step, 10);
+  if (stepIndex >= 0 && stepIndex < daySession.blocks.length && stepIndex !== daySession.index)
+  {
+    goToStep(stepIndex);
   }
 });
 document.getElementById("tEnd").addEventListener("click", () =>
@@ -1892,7 +1897,7 @@ function tempoButtonsHtml(originalBpm)
     presets.push(originalBpm);
     presets.sort((first, second) => first - second);
   }
-  return '<div class="tempos" role="group" aria-label="Tempo presets"><span class="tl">Tempo</span><button data-step="-5" aria-label="Slower by 5">−5</button>' + presets.map(bpm => '<button data-bpm="' + bpm + '" aria-pressed="false">' + bpm + (bpm === originalBpm ? ' ★' : '') + '</button>').join("") + '<button data-step="5" aria-label="Faster by 5">+5</button></div>';
+  return '<div class="tempos" role="group" aria-label="Tempo presets"><span class="tl">Tempo</span><button data-tempo-step="-5" aria-label="Slower by 5">−5</button>' + presets.map(bpm => '<button data-bpm="' + bpm + '" aria-pressed="false">' + bpm + (bpm === originalBpm ? ' ★' : '') + '</button>').join("") + '<button data-tempo-step="5" aria-label="Faster by 5">+5</button></div>';
 }
 function wireTempoButtons(container, rangeInput, onChange)
 {
@@ -1903,7 +1908,7 @@ function wireTempoButtons(container, rangeInput, onChange)
   container.addEventListener("click", event =>
   {
     const presetButton = event.target.closest("[data-bpm]");
-    const stepButton = event.target.closest("[data-step]");
+    const stepButton = event.target.closest("[data-tempo-step]");
     if (!presetButton && !stepButton)
     {
       return;
@@ -1915,7 +1920,7 @@ function wireTempoButtons(container, rangeInput, onChange)
     }
     else
     {
-      newBpm += parseInt(stepButton.dataset.step, 10);
+      newBpm += parseInt(stepButton.dataset.tempoStep, 10);
     }
     newBpm = Math.min(parseInt(rangeInput.max, 10), Math.max(parseInt(rangeInput.min, 10), newBpm));
     rangeInput.value = newBpm;
