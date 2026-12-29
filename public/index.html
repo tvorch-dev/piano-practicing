@@ -903,7 +903,13 @@ function makePlayer(keyboard, sequenceElement, onStateChange)
     }
     return countWrap.querySelector(".cd");
   }
+  let round = 1;
   function play(steps, bpm, countBeats)
+  {
+    round = 1;
+    runPlay(steps, bpm, countBeats);
+  }
+  function runPlay(steps, bpm, countBeats)
   {
     stopAll();
     startSession();
@@ -958,6 +964,16 @@ function makePlayer(keyboard, sequenceElement, onStateChange)
     timers.push(setTimeout(() =>
     {
       timers = [];
+      if (api.repeat)
+      {
+        round += 1;
+        runPlay(steps, bpm, 0);
+        if (api.onRound)
+        {
+          api.onRound(round, "play");
+        }
+        return;
+      }
       keyboard.clear();
       paintSequence(-1, -1);
       if (firstStep)
@@ -965,7 +981,7 @@ function makePlayer(keyboard, sequenceElement, onStateChange)
         keyboard.mark(firstStep.notes, "on", firstStep.fingers, firstStep.hands);
       }
       notify("idle");
-    }, (elapsed + 0.4) * 1000));
+    }, (elapsed + beatSeconds) * 1000));
   }
   function showFollowStep()
   {
@@ -982,8 +998,22 @@ function makePlayer(keyboard, sequenceElement, onStateChange)
         followListener = null;
       }
       paintSequence(-1, 99999);
-      notify("finished");
       [0, 4, 7, 12].forEach((offset, index) => setTimeout(() => playTone(72 + offset, 0.4, 0.25), index * 110));
+      if (api.repeat)
+      {
+        timers.push(setTimeout(() =>
+        {
+          timers = [];
+          round += 1;
+          startFollow(followSteps);
+          if (api.onRound)
+          {
+            api.onRound(round, "follow");
+          }
+        }, 1500));
+        return;
+      }
+      notify("finished");
       return;
     }
     const step = followSteps[followIndex];
@@ -992,6 +1022,11 @@ function makePlayer(keyboard, sequenceElement, onStateChange)
     paintSequence(followIndex, followIndex);
   }
   function follow(steps)
+  {
+    round = 1;
+    startFollow(steps);
+  }
+  function startFollow(steps)
   {
     stopAll();
     startSession();
@@ -1016,7 +1051,8 @@ function makePlayer(keyboard, sequenceElement, onStateChange)
     noteListeners.add(followListener);
     showFollowStep();
   }
-  return {play:play, follow:follow, stop:stopAll};
+  const api = {play:play, follow:follow, stop:stopAll, repeat:false, onRound:null};
+  return api;
 }
 
 const LEGEND_HTML = '<div class="legend"><span><b style="background:var(--blue)">R</b>right hand</span><span><b style="background:var(--coral)">L</b>left hand</span><span>Number = finger: 1 thumb, 2 index, 3 middle, 4 ring, 5 pinky</span></div>';
@@ -1882,7 +1918,7 @@ function practiceCard(cardElement, item, subtitle)
 {
   stopAllPlayers();
   const steps = stepsFor(item);
-  cardElement.innerHTML = '<span class="tag">' + subtitle + '</span><h3 style="margin:10px 0 4px;font-size:24px">' + item.title + '</h3><p class="muted" style="margin:0">' + (item.tip || item.hand) + '</p>' + (item.chords ? '<p style="margin:8px 0 0;font-size:15px"><b>Left hand chords:</b> ' + item.chords + '</p>' : '') + '<div class="ctrl"><button class="sun" data-act="play">Play it</button><button data-act="follow">Follow me</button><span data-act="bpm" style="font:700 18px Sora,sans-serif">' + item.bpm + ' bpm</span><label for="tempo-' + item.id + '" class="sr-only">Tempo slider</label><input type="range" id="tempo-' + item.id + '" min="40" max="160" step="1" value="' + item.bpm + '"></div>' + tempoButtonsHtml(item.bpm) + '<div class="kbbox"><div data-act="kb"></div></div>' + LEGEND_HTML + '<div class="seq" data-act="seq">' + sequenceChips(steps) + '</div><p class="muted" data-act="msg" aria-live="polite" style="margin:10px 0 0;font-size:14px"></p>';
+  cardElement.innerHTML = '<span class="tag">' + subtitle + '</span><h3 style="margin:10px 0 4px;font-size:24px">' + item.title + '</h3><p class="muted" style="margin:0">' + (item.tip || item.hand) + '</p>' + (item.chords ? '<p style="margin:8px 0 0;font-size:15px"><b>Left hand chords:</b> ' + item.chords + '</p>' : '') + '<div class="ctrl"><button class="sun" data-act="play">Play it</button><button data-act="follow">Follow me</button><button data-act="repeat" aria-pressed="true" title="Keep repeating until you stop">Repeat: on</button><span data-act="bpm" style="font:700 18px Sora,sans-serif">' + item.bpm + ' bpm</span><label for="tempo-' + item.id + '" class="sr-only">Tempo slider</label><input type="range" id="tempo-' + item.id + '" min="40" max="160" step="1" value="' + item.bpm + '"></div>' + tempoButtonsHtml(item.bpm) + '<div class="kbbox"><div data-act="kb"></div></div>' + LEGEND_HTML + '<div class="seq" data-act="seq">' + sequenceChips(steps) + '</div><p class="muted" data-act="msg" aria-live="polite" style="margin:10px 0 0;font-size:14px"></p>';
   const keyboard = makeKeyboard(cardElement.querySelector('[data-act="kb"]'), "C3", "C6");
   const playButton = cardElement.querySelector('[data-act="play"]');
   const followButton = cardElement.querySelector('[data-act="follow"]');
@@ -1900,6 +1936,18 @@ function practiceCard(cardElement, item, subtitle)
     }
   });
   players.splice(0, players.length, todayPlayer, player);
+  player.repeat = true;
+  const repeatButton = cardElement.querySelector('[data-act="repeat"]');
+  repeatButton.addEventListener("click", () =>
+  {
+    player.repeat = !player.repeat;
+    repeatButton.setAttribute("aria-pressed", String(player.repeat));
+    repeatButton.textContent = player.repeat ? "Repeat: on" : "Repeat: off";
+  });
+  player.onRound = (roundNumber, mode) =>
+  {
+    message.textContent = mode === "follow" ? "Well done! Round " + roundNumber + ": again from the start." : "Round " + roundNumber + ". It keeps repeating until you press Stop.";
+  };
   tempoInput.addEventListener("input", () =>
   {
     cardElement.querySelector('[data-act="bpm"]').textContent = tempoInput.value + " bpm";
