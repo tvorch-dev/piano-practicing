@@ -63,6 +63,17 @@ nav a:not([aria-current=page]):hover{background:rgba(255,255,255,.16)}
 .gtimer.paused .gdot{background:rgba(255,255,255,.4);animation:none}
 @keyframes gp{50%{opacity:.35}}
 .gmsg{margin:0;padding:0 0 10px;color:#fff;font-weight:600;font-size:14px}
+.hbar,.brand,nav a,.icbtn,.gtimer{transition:all .2s ease}
+.topbar.small .hbar{min-height:44px;gap:10px}
+.topbar.small .brand{font-size:15px}
+.topbar.small nav a{font-size:13px;padding:4px 10px;min-height:30px}
+.topbar.small .icbtn{width:30px;height:30px;min-height:30px}
+.topbar.small .icbtn svg{width:16px;height:16px}
+.topbar.small .gtimer{height:30px;padding:0 10px}
+.topbar.small .gtimer b{font-size:13px}
+.topbar.small .gtimer svg{width:13px;height:13px}
+.topbar.small .heard{font-size:12px;padding:3px 8px}
+@media(max-width:860px){.topbar.small .hbar{padding-top:4px}.topbar.small nav{padding-bottom:4px}}
 .planstats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:16px;max-width:620px}
 .planstats .stat{background:var(--soft);border-radius:14px;padding:10px 14px}
 .planstats .stat b{display:block;font:800 26px/1.1 Sora,sans-serif;color:var(--blue)}
@@ -2911,6 +2922,20 @@ function renderFreePlay(container)
   });
   keyboard.reveal(60);
 }
+let headerTicking = false;
+function updateHeaderSize()
+{
+  headerTicking = false;
+  document.querySelector(".topbar").classList.toggle("small", window.scrollY > 40);
+}
+window.addEventListener("scroll", () =>
+{
+  if (!headerTicking)
+  {
+    headerTicking = true;
+    requestAnimationFrame(updateHeaderSize);
+  }
+}, {passive:true});
 function renderAll()
 {
   renderStats();
