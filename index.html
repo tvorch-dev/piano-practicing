@@ -59,21 +59,19 @@ nav a:not([aria-current=page]):hover{background:rgba(255,255,255,.16)}
 .micbar button[aria-pressed=true]{background:var(--coral);border-color:var(--coral)}
 .heard{font:700 15px Sora,sans-serif;background:rgba(255,255,255,.14);padding:6px 12px;border-radius:99px}
 .navbar{background:var(--blue);position:sticky;top:0;z-index:20}
-.gtimer{display:flex;align-items:center;gap:10px;flex-wrap:wrap;color:#fff;padding:0 0 12px}
-.gtimer b{font:800 22px Sora,sans-serif;font-variant-numeric:tabular-nums}
-.gtimer .gof{font-size:14px;opacity:.85}
-.gtimer .glabel{font-weight:600;font-size:14px}
-.gdot{width:12px;height:12px;border-radius:50%;background:var(--sun);animation:gp 1.2s ease-in-out infinite}
+.navrow{display:flex;align-items:center;gap:10px}
+.navrow nav{flex:1 1 auto}
+.gtimer{flex:none;display:flex;align-items:center;gap:8px;color:#fff;background:rgba(255,255,255,.14);border-radius:99px;padding:4px 4px 4px 12px;margin-bottom:14px}
+.gtimer b{font:800 17px Sora,sans-serif;font-variant-numeric:tabular-nums;min-width:44px}
+.gdot{width:10px;height:10px;border-radius:50%;background:var(--sun);animation:gp 1.2s ease-in-out infinite}
 .gtimer.paused .gdot{background:rgba(255,255,255,.4);animation:none}
 @keyframes gp{50%{opacity:.35}}
-.gbar{flex:1 1 120px;height:10px;border-radius:99px;background:rgba(255,255,255,.22);overflow:hidden;min-width:80px}
-.gbar i{display:block;height:100%;width:0;background:var(--sun)}
-.gtimer button{min-height:40px;background:rgba(255,255,255,.14);color:#fff;border-color:rgba(255,255,255,.4)}
+.gtimer button{min-height:36px;min-width:36px;padding:0;border-radius:50%;background:rgba(255,255,255,.18);color:#fff;border:0;font-size:12px}
 .gmsg{margin:0;padding:0 0 12px;color:#fff;font-weight:600;font-size:14px}
 .cdwrap{position:relative;height:0;z-index:6}
 .cd{position:absolute;left:50%;top:18px;transform:translateX(-50%);background:var(--coral);color:#fff;font:800 64px/1 Sora,sans-serif;width:110px;height:110px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 8px 24px rgba(0,0,0,.25)}
 .cd small{font:600 12px Inter,sans-serif;margin-top:2px}
-@media(max-width:700px){.cd{width:84px;height:84px;font-size:46px;top:10px}.gtimer b{font-size:19px}.gtimer{gap:8px;padding-bottom:10px;flex-wrap:nowrap}.gtimer .gof{display:none}.gbar{min-width:40px;flex:1 1 40px}.gtimer button{padding:0 12px}}
+@media(max-width:700px){.cd{width:84px;height:84px;font-size:46px;top:10px}.navrow nav{margin-right:0;padding-right:6px}.navrow{gap:6px}.gtimer{margin-bottom:8px;padding-left:10px}.gtimer b{font-size:15px;min-width:38px}}
 @media(max-width:700px){
 header .top{padding-block:18px 12px;gap:12px}
 header h1{font-size:30px}
@@ -110,6 +108,7 @@ nav a{padding:8px 13px;font-size:15px}
   </div>
 </header>
   <div class="navbar"><div class="wrap">
+    <div class="navrow">
     <nav id="nav" aria-label="Sections">
       <a href="#today">Today</a>
       <a href="#plan">12-week plan</a>
@@ -122,10 +121,9 @@ nav a{padding:8px 13px;font-size:15px}
     </nav>
     <div id="gTimer" class="gtimer hide" aria-live="off">
       <span class="gdot" id="gDot" aria-hidden="true"></span>
-      <span class="glabel" id="gLabel">Practising</span>
-      <b id="gTime">0:00</b><span class="gof">/ 30:00 today</span>
-      <div class="gbar" aria-hidden="true"><i id="gBar"></i></div>
-      <button id="gPause">Pause</button>
+      <b id="gTime">0:00</b>
+      <button id="gPause" aria-label="Pause timer">❚❚</button>
+    </div>
     </div>
     <p id="gMsg" class="gmsg hide" aria-live="polite"></p>
   </div></div>
@@ -246,11 +244,6 @@ nav a{padding:8px 13px;font-size:15px}
     <div class="row" style="margin-top:14px"><button class="pri" id="tAgain">Start again</button><button id="tUndo">Not done yet</button></div>
   </div>
 
-  <div class="card" style="margin-top:22px">
-    <div class="row" style="justify-content:space-between"><h3>Your 12 weeks</h3><span class="muted" id="tPct">0%</span></div>
-    <div class="bar" style="margin-top:10px"><i id="tBar" style="width:0"></i></div>
-    <div id="tWeeks" style="display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px;margin-top:12px"></div>
-  </div>
 </section>
 
 <style>
@@ -1179,9 +1172,10 @@ function paintSession()
   const timerBox = document.getElementById("gTimer");
   timerBox.classList.toggle("paused", !sessionRunning);
   document.getElementById("gTime").textContent = formatTime(seconds);
-  document.getElementById("gBar").style.width = Math.min(100, Math.round(seconds / DAILY_GOAL_SECONDS * 100)) + "%";
-  document.getElementById("gPause").textContent = sessionRunning ? "Pause" : "Resume";
-  document.getElementById("gLabel").textContent = sessionRunning ? "Practising" : "Paused";
+  const pauseButton = document.getElementById("gPause");
+  pauseButton.textContent = sessionRunning ? "❚❚" : "▶";
+  pauseButton.setAttribute("aria-label", sessionRunning ? "Pause timer" : "Resume timer");
+  timerBox.title = "Practice time today";
 }
 function showSessionMessage(text)
 {
@@ -1288,21 +1282,6 @@ function renderStats()
   document.getElementById("sDays").textContent = doneCount;
   document.getElementById("sStreak").textContent = computeStreak();
   document.getElementById("sMin").textContent = Math.round(state.minutes);
-  const percent = Math.round(doneCount / 84 * 100);
-  document.getElementById("tPct").textContent = percent + "%";
-  document.getElementById("tBar").style.width = percent + "%";
-  document.getElementById("tWeeks").innerHTML = WEEKS.map((week, weekIndex) =>
-  {
-    let weekDone = 0;
-    for (let dayIndex = 0; dayIndex < 7; dayIndex++)
-    {
-      if (state.done["w" + weekIndex + "d" + dayIndex])
-      {
-        weekDone++;
-      }
-    }
-    return '<div title="Week ' + (weekIndex + 1) + '" style="height:34px;border-radius:6px;background:var(--soft);position:relative;overflow:hidden"><i style="position:absolute;left:0;right:0;bottom:0;height:' + Math.round(weekDone / 7 * 100) + '%;background:var(--blue)"></i><span style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:700 12px Sora,sans-serif;color:var(--ink);mix-blend-mode:normal">' + (weekIndex + 1) + '</span></div>';
-  }).join("");
 }
 
 const VIEWS = ["today","plan","songs","hands","chords","theory","keyboard","guide"];
