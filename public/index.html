@@ -57,6 +57,7 @@ nav a:not([aria-current=page]):hover{background:rgba(255,255,255,.16)}
 .micbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding-bottom:16px;font-size:14px}
 .micbar button{background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.35);min-height:40px}
 .micbar button[aria-pressed=true]{background:var(--coral);border-color:var(--coral)}
+.authbox{margin-left:auto;display:flex;gap:10px;align-items:center;font-size:14px}
 .heard{font:700 15px Sora,sans-serif;background:rgba(255,255,255,.14);padding:6px 12px;border-radius:99px}
 .navbar{background:var(--blue);position:sticky;top:0;z-index:20}
 .navrow{display:flex;align-items:center;gap:10px}
@@ -66,12 +67,13 @@ nav a:not([aria-current=page]):hover{background:rgba(255,255,255,.16)}
 .gdot{width:10px;height:10px;border-radius:50%;background:var(--sun);animation:gp 1.2s ease-in-out infinite}
 .gtimer.paused .gdot{background:rgba(255,255,255,.4);animation:none}
 @keyframes gp{50%{opacity:.35}}
+.gtimer .gst{font-size:12px;opacity:.85;padding-right:10px}
 .gtimer button{min-height:36px;min-width:36px;padding:0;border-radius:50%;background:rgba(255,255,255,.18);color:#fff;border:0;font-size:12px}
 .gmsg{margin:0;padding:0 0 12px;color:#fff;font-weight:600;font-size:14px}
 .cdwrap{position:relative;height:0;z-index:6}
 .cd{position:absolute;left:50%;top:18px;transform:translateX(-50%);background:var(--coral);color:#fff;font:800 64px/1 Sora,sans-serif;width:110px;height:110px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 8px 24px rgba(0,0,0,.25)}
 .cd small{font:600 12px Inter,sans-serif;margin-top:2px}
-@media(max-width:700px){.cd{width:84px;height:84px;font-size:46px;top:10px}.navrow nav{margin-right:0;padding-right:6px}.navrow{gap:6px}.gtimer{margin-bottom:8px;padding-left:10px}.gtimer b{font-size:15px;min-width:38px}}
+@media(max-width:700px){.cd{width:84px;height:84px;font-size:46px;top:10px}.navrow nav{margin-right:0;padding-right:6px}.navrow{gap:6px}.gtimer{margin-bottom:8px;padding-left:10px}.gtimer .gst{padding-right:8px}.gtimer b{font-size:15px;min-width:38px}}
 @media(max-width:700px){
 header .top{padding-block:18px 12px;gap:12px}
 header h1{font-size:30px}
@@ -104,6 +106,7 @@ nav a{padding:8px 13px;font-size:15px}
       <button id="micBtn" aria-pressed="false">Listen to my keyboard</button>
       <span id="micInfo">Turn on the microphone and the app hears the notes you play on your synth.</span>
       <span class="heard hide" id="heard">…</span>
+      <span class="authbox"><button id="authBtn" class="hide">Log in</button><span id="authUser"></span></span>
     </div>
   </div>
 </header>
@@ -122,7 +125,7 @@ nav a{padding:8px 13px;font-size:15px}
     <div id="gTimer" class="gtimer hide" aria-live="off">
       <span class="gdot" id="gDot" aria-hidden="true"></span>
       <b id="gTime">0:00</b>
-      <button id="gPause" aria-label="Pause timer">❚❚</button>
+      <span class="gst" id="gState">today</span>
     </div>
     </div>
     <p id="gMsg" class="gmsg hide" aria-live="polite"></p>
@@ -192,12 +195,24 @@ nav a{padding:8px 13px;font-size:15px}
 .stepsec.done .sn{background:var(--ok);color:#fff}
 .stepsec.done .st b{color:var(--mute)}
 .stepsec .sb{padding:0 16px 16px}
-.stepsec .runbar{margin:0 0 14px}.stepsec .runbar>div:first-child{display:none}.stepsec .runtime{flex-direction:row;gap:8px;align-items:baseline}
+.stepsec .sb{padding-top:4px}
+.runfoot{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--card);border-top:2px solid var(--blue);padding:10px 0 calc(10px + env(safe-area-inset-bottom));box-shadow:0 -6px 20px rgba(0,0,0,.12)}
+.runfoot .runbar{margin:0;flex-wrap:nowrap;gap:20px}
+.runfoot .runbar>div:first-child{flex:none;white-space:nowrap}
+.runfoot .runtime{flex:none}
+.runfoot .waithint{flex:1 1 auto;order:0;text-align:center}
+.runfoot .runbtns{flex:none;flex-wrap:nowrap;margin-left:auto}
+.runfoot .runtime{flex-direction:row;gap:8px;align-items:baseline}
+.runfoot .runtime b{font-size:32px}
+body.has-foot{padding-bottom:120px}
+@media(max-width:700px){.runfoot .waithint{flex:1 1 100%;order:3;text-align:left}.runfoot .runbtns{margin-left:0}.runfoot .runbar{flex-wrap:wrap;gap:6px 10px}.runfoot .runbar>div:first-child{flex:1 1 auto}.runfoot .runtime b{font-size:26px}.runfoot .runtime span{display:none}.runfoot .runbtns{flex:1 1 100%;gap:6px}.runfoot .runbtns button{flex:1;padding:0 8px}body.has-foot{padding-bottom:150px}}
 @media(max-width:700px){.stepsec .sb{padding:0 10px 12px}.stepsec>.sh{padding:10px 12px;gap:10px}}
 .runbar{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;margin-top:8px}
 .runtime{display:flex;flex-direction:column;align-items:center}
 .runtime b{font:800 40px/1 Sora,sans-serif;color:var(--coral);font-variant-numeric:tabular-nums}
 .runtime span{font-size:13px}
+.waithint{flex:1 1 100%;order:3;margin:0;font-size:14px;color:var(--coral);font-weight:600;min-height:0}
+.waithint:empty{display:none}
 .finishcard{margin-top:18px;border-color:var(--ok);border-width:2px}
 @media(max-width:700px){.runbar>div:first-child{flex:1 1 100%}.runtime{flex-direction:row;gap:8px;align-items:baseline}.runtime b{font-size:30px}.runbtns{flex:1 1 100%}.runbtns button{flex:1}}
 .daytip{border-left:6px solid var(--coral);padding:10px 14px;background:var(--soft);border-radius:0;margin:14px 0}
@@ -231,21 +246,8 @@ nav a{padding:8px 13px;font-size:15px}
   <div id="tRun" class="hide">
     <div class="stepsecs" id="tSteps" role="list"></div>
     <div id="tActiveBody">
-    <div class="runbar">
-      <div>
-        <div class="muted" style="font-size:14px" id="tStepNo">Step 1 of 4</div>
-        <h3 id="tStepTitle" style="font-size:24px;margin-top:2px">Warm-up</h3>
-      </div>
-      <div class="runtime"><b id="tCount">5:00</b><span class="muted">left in this step</span></div>
-      <div class="row runbtns">
-        <button id="tBack">Back</button>
-        <button class="sun" id="tPause">Pause</button>
-        <button class="pri" id="tNext">Next step</button>
-      </div>
-    </div>
     <div id="tStage"></div>
     </div>
-    <div class="row" style="margin-top:16px"><button id="tEnd">End session</button></div>
   </div>
 
   <div id="tFinish" class="hide card finishcard">
@@ -532,6 +534,23 @@ input[type=range]{accent-color:var(--blue);width:160px;height:44px}
   </div>
 </section>
 </main>
+<div id="tFooter" class="runfoot hide" role="region" aria-label="Session controls"><div class="wrap">
+    <div class="runbar">
+      <div>
+        <div class="muted" style="font-size:14px" id="tStepNo">Step 1 of 4</div>
+        <h3 id="tStepTitle" style="font-size:24px;margin-top:2px">Warm-up</h3>
+      </div>
+      <div class="runtime"><b id="tCount">5:00</b><span class="muted">left in this step</span></div>
+      <p id="tWait" class="waithint" aria-live="polite"></p>
+      <div class="row runbtns">
+        <button id="tBack">Back</button>
+        <button class="sun" id="tPause">Pause</button>
+        <button class="pri" id="tNext">Next</button>
+        <button id="tEnd">End</button>
+      </div>
+    </div>
+</div></div>
+
 
 <script>
 {
@@ -838,8 +857,26 @@ function revealVisibleKeyboards()
 }
 window.addEventListener("resize", () => revealVisibleKeyboards());
 
+const activePlayers = new Map();
+let chordsPlayingUntil = 0;
 function makePlayer(keyboard, sequenceElement, onStateChange)
 {
+  const playerKey = {};
+  function notify(stateName)
+  {
+    if (stateName === "playing" || stateName === "following")
+    {
+      activePlayers.set(playerKey, stateName);
+    }
+    else
+    {
+      activePlayers.delete(playerKey);
+    }
+    if (onStateChange)
+    {
+      onStateChange(stateName);
+    }
+  }
   let timers = [];
   let followIndex = -1;
   let followSteps = [];
@@ -864,10 +901,7 @@ function makePlayer(keyboard, sequenceElement, onStateChange)
     followIndex = -1;
     keyboard.clear();
     paintSequence(-1, -1);
-    if (onStateChange)
-    {
-      onStateChange("idle");
-    }
+    notify("idle");
   }
   function paintSequence(activeIndex, doneUntil)
   {
@@ -899,10 +933,7 @@ function makePlayer(keyboard, sequenceElement, onStateChange)
   {
     stopAll();
     startSession();
-    if (onStateChange)
-    {
-      onStateChange("playing");
-    }
+    notify("playing");
     const beatSeconds = 60 / bpm;
     let elapsed = 0.15;
     const firstStep = steps.find(step => !step.bar && step.notes.length);
@@ -955,10 +986,11 @@ function makePlayer(keyboard, sequenceElement, onStateChange)
       timers = [];
       keyboard.clear();
       paintSequence(-1, -1);
-      if (onStateChange)
+      if (firstStep)
       {
-        onStateChange("idle");
+        keyboard.mark(firstStep.notes, "on", firstStep.fingers, firstStep.hands);
       }
+      notify("idle");
     }, (elapsed + 0.4) * 1000));
   }
   function showFollowStep()
@@ -976,10 +1008,7 @@ function makePlayer(keyboard, sequenceElement, onStateChange)
         followListener = null;
       }
       paintSequence(-1, 99999);
-      if (onStateChange)
-      {
-        onStateChange("finished");
-      }
+      notify("finished");
       [0, 4, 7, 12].forEach((offset, index) => setTimeout(() => playTone(72 + offset, 0.4, 0.25), index * 110));
       return;
     }
@@ -994,10 +1023,7 @@ function makePlayer(keyboard, sequenceElement, onStateChange)
     startSession();
     followSteps = steps;
     followIndex = 0;
-    if (onStateChange)
-    {
-      onStateChange("following");
-    }
+    notify("following");
     followListener = (midiNumber, source) =>
     {
       const step = followSteps[followIndex];
@@ -1182,10 +1208,8 @@ function paintSession()
   const timerBox = document.getElementById("gTimer");
   timerBox.classList.toggle("paused", !sessionRunning);
   document.getElementById("gTime").textContent = formatTime(seconds);
-  const pauseButton = document.getElementById("gPause");
-  pauseButton.textContent = sessionRunning ? "❚❚" : "▶";
-  pauseButton.setAttribute("aria-label", sessionRunning ? "Pause timer" : "Resume timer");
-  timerBox.title = "Practice time today";
+  timerBox.title = sessionRunning ? "Counting your practice time" : "Waiting: the clock runs while you play";
+  document.getElementById("gState").textContent = sessionRunning ? "playing" : "today";
 }
 function showSessionMessage(text)
 {
@@ -1195,46 +1219,69 @@ function showSessionMessage(text)
   clearTimeout(showSessionMessage.timer);
   showSessionMessage.timer = setTimeout(() => message.classList.add("hide"), 6000);
 }
+function isPracticing()
+{
+  const now = Date.now();
+  for (const playerState of activePlayers.values())
+  {
+    if (playerState === "playing")
+    {
+      return true;
+    }
+    if (playerState === "following" && now - lastActivity < 30000)
+    {
+      return true;
+    }
+  }
+  if (metronomeTimer || routineTimer || now < chordsPlayingUntil)
+  {
+    return true;
+  }
+  if (daySession.running && !daySession.paused)
+  {
+    const kind = daySession.blocks[daySession.index][1];
+    if ((kind === "lesson" || kind === "quiz" || kind === "free") && now - lastActivity < 60000)
+    {
+      return true;
+    }
+  }
+  return false;
+}
 function startSession()
 {
   lastActivity = Date.now();
   document.getElementById("gTimer").classList.remove("hide");
-  if (sessionRunning)
+  if (sessionInterval)
   {
     return;
   }
-  sessionRunning = true;
   goalCelebrated = todaySeconds() >= DAILY_GOAL_SECONDS;
   sessionInterval = setInterval(() =>
   {
-    if ((Date.now() - lastActivity) / 1000 > IDLE_LIMIT_SECONDS)
+    sessionRunning = isPracticing();
+    if (sessionRunning)
     {
-      pauseSession();
-      showSessionMessage("Timer paused: no activity for 5 minutes. It starts again when you continue.");
-      return;
-    }
-    state.daily[localDateString()] = todaySeconds() + 1;
-    state.minutes += 1 / 60;
-    if (!goalCelebrated && todaySeconds() >= DAILY_GOAL_SECONDS)
-    {
-      goalCelebrated = true;
-      showSessionMessage("30 minutes done today. Brilliant work!");
-      [60, 64, 67, 72, 76, 79, 84].forEach((midiNumber, index) => setTimeout(() => playTone(midiNumber, 0.3, 0.22), index * 90));
-    }
-    if (todaySeconds() % 15 === 0)
-    {
-      save();
+      state.daily[localDateString()] = todaySeconds() + 1;
+      state.minutes += 1 / 60;
+      if (!goalCelebrated && todaySeconds() >= DAILY_GOAL_SECONDS)
+      {
+        goalCelebrated = true;
+        showSessionMessage("30 minutes done today. Brilliant work!");
+        [60, 64, 67, 72, 76, 79, 84].forEach((midiNumber, index) => setTimeout(() => playTone(midiNumber, 0.3, 0.22), index * 90));
+      }
+      if (todaySeconds() % 15 === 0)
+      {
+        save();
+      }
+      document.getElementById("sMin").textContent = Math.round(state.minutes);
     }
     paintSession();
-    document.getElementById("sMin").textContent = Math.round(state.minutes);
   }, 1000);
   paintSession();
 }
 function pauseSession()
 {
   sessionRunning = false;
-  clearInterval(sessionInterval);
-  sessionInterval = null;
   save();
   paintSession();
 }
@@ -1326,6 +1373,7 @@ function route()
     }
   });
   activeView = viewName;
+  showFooter(viewName === "today" && daySession.running);
   if (viewName === "today" && daySession.running)
   {
     renderStage();
@@ -1551,7 +1599,7 @@ function paintRun()
   }).join("");
   stepList.querySelector("[data-body]").appendChild(activeBody);
   document.getElementById("tStepNo").textContent = "Step " + (daySession.index + 1) + " of " + blocks.length;
-  document.getElementById("tStepTitle").textContent = "Time left";
+  document.getElementById("tStepTitle").textContent = current[0];
   document.getElementById("tNext").textContent = daySession.index === blocks.length - 1 ? "Finish" : "Next";
   document.getElementById("tBack").style.visibility = daySession.index === 0 ? "hidden" : "visible";
   paintCountdown();
@@ -1584,14 +1632,32 @@ function nextStep()
   }
   goToStep(daySession.index + 1);
 }
+function waitingHint()
+{
+  const kind = daySession.blocks[daySession.index][1];
+  if (kind === "ex" || kind === "song" || kind === "metro")
+  {
+    return "The clock waits until you press Play it or Follow me.";
+  }
+  if (kind === "chord")
+  {
+    return "The clock waits until you press Play the chords.";
+  }
+  return "The clock waits while you're away. Tap or play to continue.";
+}
 function dayTick()
 {
   if (!daySession.running || daySession.paused)
   {
     return;
   }
+  const practising = isPracticing();
+  document.getElementById("tWait").textContent = practising ? "" : waitingHint();
+  if (!practising)
+  {
+    return;
+  }
   daySession.left -= 1;
-  markActivity();
   if (daySession.left <= 0)
   {
     [60, 64, 67, 72].forEach((midiNumber, index) => setTimeout(() => playTone(midiNumber, 0.5, 0.3), index * 140));
@@ -1610,6 +1676,7 @@ function startDay()
   document.getElementById("tPre").classList.add("hide");
   document.getElementById("tFinish").classList.add("hide");
   document.getElementById("tRun").classList.remove("hide");
+  showFooter(true);
   goToStep(0);
 }
 function stopDay()
@@ -1621,6 +1688,12 @@ function stopDay()
   restoreBorrowed();
   document.getElementById("tStage").innerHTML = "";
   document.getElementById("tRun").classList.add("hide");
+  showFooter(false);
+}
+function showFooter(visible)
+{
+  document.getElementById("tFooter").classList.toggle("hide", !visible);
+  document.body.classList.toggle("has-foot", visible);
 }
 function markDayDone(isDone)
 {
@@ -2000,6 +2073,7 @@ document.getElementById("progs").addEventListener("click", event =>
   progressionTimers = [];
   card.parentElement.querySelectorAll(".prog span").forEach(span => span.classList.remove("now"));
   const chordsToPlay = showButton ? progression.chords.slice(0, 1) : progression.chords;
+  chordsPlayingUntil = Date.now() + chordsToPlay.length * 1700 + 1000;
   chordsToPlay.forEach((chord, index) =>
   {
     progressionTimers.push(setTimeout(() =>
@@ -2731,17 +2805,7 @@ document.getElementById("rtBeat").addEventListener("click", () =>
 });
 paintRoutine();
 
-document.getElementById("gPause").addEventListener("click", () =>
-{
-  if (sessionRunning)
-  {
-    pauseSession();
-  }
-  else
-  {
-    startSession();
-  }
-});
+
 ["pointerdown", "keydown"].forEach(eventName => window.addEventListener(eventName, markActivity, true));
 noteListeners.add(() => markActivity());
 if (todaySeconds() > 0)
@@ -2774,6 +2838,7 @@ function renderProgressionInto(container, progressionId)
     timers.forEach(clearTimeout);
     timers = [];
     startSession();
+    chordsPlayingUntil = Date.now() + progression.chords.length * 2400 + 1500;
     progression.chords.forEach((chord, index) =>
     {
       timers.push(setTimeout(() =>
@@ -2836,6 +2901,29 @@ renderChord(false);
 renderAll();
 route();
 
+function mergeRemoteProgress(data)
+{
+  state.done = Object.assign({}, state.done, data.done || {});
+  state.minutes = Math.max(state.minutes, data.minutes || 0);
+  state.daily = Object.assign({}, data.daily || {}, state.daily);
+  for (const [dayKey, seconds] of Object.entries(data.daily || {}))
+  {
+    state.daily[dayKey] = Math.max(seconds, state.daily[dayKey] || 0);
+  }
+  state.quizBest = Math.max(state.quizBest, data.quizBest || 0);
+  state.quizRight = Math.max(state.quizRight, data.quizRight || 0);
+  state.quizTotal = Math.max(state.quizTotal, data.quizTotal || 0);
+  state.days = Array.from(new Set(state.days.concat(data.days || []))).sort();
+  try
+  {
+    localStorage.setItem(STORE_KEY, JSON.stringify(state));
+  }
+  catch (error)
+  {
+  }
+  renderAll();
+}
+
 (async () =>
 {
   try
@@ -2858,26 +2946,7 @@ route();
     const snapshot = await documentRef.get();
     if (snapshot.exists)
     {
-      const data = snapshot.data();
-      state.done = Object.assign({}, state.done, data.done || {});
-      state.minutes = Math.max(state.minutes, data.minutes || 0);
-      state.daily = Object.assign({}, data.daily || {}, state.daily);
-      for (const [dayKey, seconds] of Object.entries(data.daily || {}))
-      {
-        state.daily[dayKey] = Math.max(seconds, state.daily[dayKey] || 0);
-      }
-      state.quizBest = Math.max(state.quizBest, data.quizBest || 0);
-      state.quizRight = Math.max(state.quizRight, data.quizRight || 0);
-      state.quizTotal = Math.max(state.quizTotal, data.quizTotal || 0);
-      state.days = Array.from(new Set(state.days.concat(data.days || []))).sort();
-      try
-      {
-        localStorage.setItem(STORE_KEY, JSON.stringify(state));
-      }
-      catch (error)
-      {
-      }
-      renderAll();
+      mergeRemoteProgress(snapshot.data());
     }
     else if (snapshot.metadata && snapshot.metadata.fromCache)
     {
@@ -2892,6 +2961,116 @@ route();
   }
   catch (error)
   {
+  }
+})();
+
+function loadScript(sourceUrl)
+{
+  return new Promise((resolve, reject) =>
+  {
+    const scriptElement = document.createElement("script");
+    scriptElement.src = sourceUrl;
+    scriptElement.onload = resolve;
+    scriptElement.onerror = reject;
+    document.head.appendChild(scriptElement);
+  });
+}
+
+(async () =>
+{
+  if (window.claude || !/^https?:$/.test(location.protocol))
+  {
+    return;
+  }
+  const authButton = document.getElementById("authBtn");
+  const authInfo = document.getElementById("authUser");
+  let config = null;
+  try
+  {
+    const response = await fetch("/api/config", {headers:{Accept:"application/json"}});
+    if (!response.ok)
+    {
+      return;
+    }
+    config = await response.json();
+  }
+  catch (error)
+  {
+    return;
+  }
+  if (!config || !config.auth0Domain || !config.auth0ClientId)
+  {
+    return;
+  }
+  try
+  {
+    await loadScript("https://cdn.jsdelivr.net/npm/@auth0/auth0-spa-js@2.1.3/dist/auth0-spa-js.production.js");
+  }
+  catch (error)
+  {
+    authInfo.textContent = "Login is unavailable right now.";
+    return;
+  }
+  const authClient = await window.auth0.createAuth0Client({
+    domain:config.auth0Domain,
+    clientId:config.auth0ClientId,
+    cacheLocation:"localstorage",
+    useRefreshTokens:true,
+    authorizationParams:{redirect_uri:location.origin + "/", audience:config.auth0Audience || undefined}
+  });
+  const query = new URLSearchParams(location.search);
+  if (query.has("code") && query.has("state"))
+  {
+    try
+    {
+      await authClient.handleRedirectCallback();
+    }
+    catch (error)
+    {
+      authInfo.textContent = "Login didn't finish. Please try again.";
+    }
+    history.replaceState(null, "", location.pathname + location.hash);
+  }
+  authButton.classList.remove("hide");
+  const isLoggedIn = await authClient.isAuthenticated();
+  if (!isLoggedIn)
+  {
+    authButton.textContent = "Log in to save progress";
+    authInfo.textContent = "Progress is saved on this device only.";
+    authButton.onclick = () => authClient.loginWithRedirect();
+    return;
+  }
+  const profile = await authClient.getUser();
+  authButton.textContent = "Log out";
+  authButton.onclick = () => authClient.logout({logoutParams:{returnTo:location.origin + "/"}});
+  authInfo.textContent = "Saving to your account" + (profile && profile.name ? " · " + profile.name : "");
+  async function apiRequest(method, body)
+  {
+    const token = await authClient.getTokenSilently();
+    const response = await fetch("/api/progress", {
+      method:method,
+      headers:{Authorization:"Bearer " + token, "Content-Type":"application/json"},
+      body:body ? JSON.stringify(body) : undefined
+    });
+    if (!response.ok)
+    {
+      throw new Error("Request failed: " + response.status);
+    }
+    return response.json();
+  }
+  try
+  {
+    const result = await apiRequest("GET");
+    if (result && result.data)
+    {
+      mergeRemoteProgress(result.data);
+    }
+    remoteDoc = {set:data => apiRequest("PUT", data)};
+    save();
+  }
+  catch (error)
+  {
+    authInfo.textContent = "Couldn't reach your saved progress. It's still saved on this device.";
   }
 })();
 }

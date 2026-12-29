@@ -4,17 +4,39 @@ A piano learning web app for adult beginners: 30 minutes a day for 12 weeks.
 
 ## Features
 
-- **Today:** the day's session in timed blocks, with a keyboard that lights up each note and shows the finger to use
-- **12-week plan:** six practice days and one review day each week
-- **Songs:** 10 classic tunes with play-along and adjustable tempo
-- **Hands:** finger exercises and scales with fingering, plus a guided 7-minute routine you can do without a keyboard
-- **Chords:** a chord finder for 12 roots and 8 chord types, with inversions and common progressions
-- **Theory:** 12 short lessons and a step-by-step note-reading lesson with gentle practice
-- **Keyboard:** a 61-key on-screen keyboard you can play with your computer keys, plus a metronome
-- **Listen mode:** the app hears your real keyboard through the microphone and moves on when you play the right note
+- **Today:** one guided session. Steps open one under another, each with its own countdown, and a pinned footer holds the controls
+- **Honest practice clock:** time counts only while you actually play
+- **12-week plan**, **Songs**, **Hands** (including a no-keyboard routine), **Chords**, **Theory** with step-by-step note reading, **Keyboard** and metronome
+- **Hand and finger labels** (R1–R5, L1–L5) on every key
+- **Listen mode:** hears your real keyboard through the microphone
+- **Accounts:** log in with Auth0 to save progress in Postgres (Neon) and use it on any device
 
-## Run it
+## Structure
 
-It's a single static file with no build step. Open `index.html` in a browser, or serve the repository root with GitHub Pages.
+- `public/index.html`: the whole front end, in one file
+- `server.js`: Express server that serves the page and the progress API
 
-Progress is saved in the browser's local storage.
+## API
+
+- `GET /api/config`: public Auth0 settings for the browser
+- `GET /api/progress`: the logged-in user's progress (needs a Bearer token)
+- `PUT /api/progress`: saves the logged-in user's progress (needs a Bearer token)
+- `GET /healthz`: health check
+
+## Environment variables
+
+| Name | What it is |
+| --- | --- |
+| `DATABASE_URL` | Neon Postgres connection string |
+| `AUTH0_DOMAIN` | Auth0 tenant domain, for example `your-tenant.eu.auth0.com` |
+| `AUTH0_CLIENT_ID` | Client ID of the Auth0 Single Page Application |
+| `AUTH0_AUDIENCE` | Identifier of the Auth0 API, for example `https://piano-coach-api` |
+
+Without the Auth0 variables the app still works and saves progress on the device only.
+
+## Run locally
+
+```bash
+npm install
+DATABASE_URL=... npm start
+```

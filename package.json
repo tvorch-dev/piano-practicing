@@ -1,0 +1,18 @@
+{
+  "name": "piano-coach",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Piano coach: 12-week piano practice app with Auth0 login and Neon Postgres progress storage",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "express": "4.21.2",
+    "express-oauth2-jwt-bearer": "1.6.0",
+    "pg": "8.13.1"
+  }
+}
